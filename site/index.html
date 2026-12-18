@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sant Honorat 30">
+<meta name="apple-mobile-web-app-title" content="Sant Honorat">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171b'/%3E%3Cpath d='M12 34 32 15l20 19v17H12z' fill='%23e9a14a'/%3E%3Crect x='27' y='37' width='10' height='14' fill='%2314171b'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Sant Honorat 30 · Maqueta 3D</title>
+<title>Sant Honorat · Maqueta 3D</title>
 <meta name="claude:search" content="Maqueta 3D interactiva d'una casa entre mitgeres de tres plantes. Es pot passejar en primera persona, veure-la com una maqueta per plantes, moure mobles i simular el sol segons el dia i l'hora. Visor arquitectònic tipus casa de nines amb Three.js.">
 <style>
 :root{
@@ -78,6 +78,18 @@ details[open] summary::after{content:"▴"}
 #sunTxt{display:block;color:var(--mut);font-size:12px}
 #hudSun .leg{display:block;font-size:11px}
 #presetSeg{margin-top:6px;display:flex}
+#btnLlums{display:none;margin-top:6px;width:100%;padding:5px 10px;font-size:12.5px}
+body.nit #btnLlums{display:block}
+#lightsSheet{position:fixed;z-index:12;right:calc(10px + env(safe-area-inset-right));top:calc(140px + env(safe-area-inset-top));width:min(330px,calc(100% - 20px));max-height:calc(100% - 160px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#lightsSheet.show{display:block}
+#lightsSheet .lsTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:15px}
+#lightsSheet .lbtns{display:flex;gap:4px}
+#lightsSheet .lbtns button{padding:3px 8px;font-size:12px}
+#lightsSheet .lroom{border-top:1px solid var(--line);padding:6px 0 4px}
+#lightsSheet .lhead{display:flex;justify-content:space-between;align-items:center;font-weight:650;font-size:13px;margin-bottom:2px}
+#lightsSheet .lhead small{color:var(--mut);font-weight:400}
+#lightsSheet .ltog{display:flex;gap:8px;align-items:center;padding:4px 2px;font-size:13px;cursor:pointer}
+#lightsSheet .ltog input{width:18px;height:18px;accent-color:#e9a14a}
 #presetSeg button{padding:5px 10px;font-size:12.5px;white-space:nowrap}
 #presetSeg button small{display:block;font-size:10.5px;opacity:.75;line-height:1.1}
 #presetSeg button{line-height:1.15}
@@ -87,7 +99,8 @@ details[open] summary::after{content:"▴"}
 #hudBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 18px;text-align:center;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);min-width:230px;pointer-events:none}
 #hudLevel{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 #hudRoom{font-size:17px;font-weight:650}
-#fps{position:fixed;right:12px;bottom:8px;color:var(--mut);font-size:11px;z-index:3;pointer-events:none}
+#fps{position:fixed;right:12px;bottom:8px;color:var(--mut);font-size:11px;z-index:3;pointer-events:none;display:none}
+body.debug #fps{display:block}
 #walkHint{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.55);border-radius:8px;padding:5px 12px;font-size:12px;color:#ddd;display:none;pointer-events:none;max-width:calc(100% - 24px);text-align:center;transition:opacity .4s}
 #walkHint.fade{opacity:0}
 body.locked #walkHint{display:none!important}
@@ -97,6 +110,7 @@ body.editing #cross{display:none!important}
 #toast{position:fixed;left:50%;bottom:78px;transform:translate(-50%,10px);background:rgba(20,22,26,.94);border:1px solid var(--line);border-radius:9px;padding:8px 14px;opacity:0;transition:.25s;z-index:9;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 body.editing #hudBar{border-color:var(--acc)}
+body.noNames #hudBar{display:none!important}
 
 /* ajuda */
 #help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20}
@@ -113,12 +127,32 @@ body.editing #hudBar{border-color:var(--acc)}
 #help table{width:100%;border-collapse:collapse}
 #help td{padding:3px 0;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.05)}
 #help td:first-child{white-space:nowrap;padding-right:14px;color:var(--acc2)}
+#help td:first-child{width:9.5em}
+#help .x{position:sticky;top:0;float:right;margin:-6px -10px 0 0;z-index:1}
+#help .foot{position:sticky;bottom:-20px;background:#1b1f24;padding:10px 0 4px;margin-bottom:-4px}
+body.touch #help tr.kb{display:none}
+/* primera visita */
+#onb{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;background:rgba(20,22,26,.95);border:1px solid var(--acc);border-radius:14px;padding:12px 14px;display:none;max-width:calc(100% - 24px);width:360px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#onb.show{display:block}
+#onb p{margin:0 0 10px;line-height:1.4}
+#onb .row{justify-content:flex-end;gap:8px}
+/* barra flotant del moble seleccionat (tàctil) */
+#selBar{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));z-index:8;display:none;gap:6px;background:var(--panel);border:1px solid var(--acc);border-radius:14px;padding:6px}
+#selBar.show{display:flex}
+#selBar button{min-width:44px;min-height:44px;font-size:18px;padding:0}
+/* carregant la llum cuita */
+#lmPill{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;background:rgba(20,22,26,.9);border:1px solid var(--line);border-radius:999px;padding:8px 16px;display:none;pointer-events:none;font-size:13px}
+#lmPill.show{display:block}
+#lmPill::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border:2px solid var(--acc);border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #bootErr{position:fixed;inset:auto 14px 14px 14px;background:#4b1d1d;border:1px solid #a33;border-radius:8px;padding:10px 14px;display:none;z-index:30}
 
 /* tàctil */
 #joy{position:fixed;left:calc(26px + env(safe-area-inset-left));bottom:calc(34px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);z-index:6;display:none;touch-action:none}
 #joyKnob{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:rgba(233,161,74,.7);pointer-events:none}
 body.touch[data-mode=walk] #joy{display:block}
+body.joyNew #joy{animation:joyp 1.6s ease-in-out infinite}
+@keyframes joyp{50%{box-shadow:0 0 0 10px rgba(233,161,74,.25)}}
 /* caminant amb el dit: el joystick és a l'esquerra, l'indicador de sala va a la dreta */
 body.touch[data-mode=walk] #hudBar{left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;min-width:0;padding:6px 12px;bottom:calc(34px + env(safe-area-inset-bottom));max-width:calc(100% - 170px)}
 body.touch[data-mode=walk] #hudRoom{font-size:14px}
@@ -134,6 +168,8 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
   #presetSeg{margin-top:3px}
   #presetSeg button{padding:5px 8px;font-size:12px}
   #presetSeg button small{display:none}
+  #btnLlums{margin-top:3px;padding:4px 8px;font-size:12px}
+  #lightsSheet{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));width:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-height:62%;border-radius:16px}
   #hudSun{gap:6px;padding:4px 6px 4px 4px}
   #compass{width:50px;height:50px}
   #walkHint{top:calc(132px + env(safe-area-inset-top))}
@@ -149,6 +185,25 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
   #joy{width:96px;height:96px;bottom:calc(18px + env(safe-area-inset-bottom))}
   #joyKnob{left:23px;top:23px}
 }
+/* dits: objectius de 44 px */
+@media (pointer:coarse){
+  #top button,#top .seg button{min-height:44px;min-width:44px}
+  #top .round,#top .round{width:44px;height:44px}
+  #presetSeg button,#btnLlums{min-height:40px;min-width:44px}
+  .tprow button,#panel .row button,#lightsSheet button{min-height:40px}
+  input[type=checkbox]{width:22px;height:22px}
+  #panel label,#lightsSheet label{min-height:44px}
+  #hudSun{top:calc(76px + env(safe-area-inset-top))}
+  #panel{top:calc(76px + env(safe-area-inset-top))}
+  #walkHint{top:calc(196px + env(safe-area-inset-top))}
+}
+/* mòbil apaisat: la barra a l'esquerra i el sol a la dreta, a la mateixa fila */
+@media (pointer:coarse) and (max-height:500px){
+  #top{left:calc(10px + env(safe-area-inset-left));transform:none}
+  #hudSun{top:calc(10px + env(safe-area-inset-top))}
+  #panel{top:calc(76px + env(safe-area-inset-top))}
+  #walkHint{top:calc(76px + env(safe-area-inset-top))}
+}
 @media (max-width:520px){
   #top{gap:5px;padding:4px 5px 4px 10px;max-width:calc(100% - 12px)}
   #top .brand{display:none}
@@ -161,6 +216,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
   .seg button{padding:4px 7px}
   #top .round{width:24px;height:24px}
 }
+@media (max-width:360px) and (pointer:coarse){ #top .round{width:40px;height:40px} #top button,#top .seg button{min-width:40px;padding:4px 6px} }
 </style>
 </head>
 <body data-mode="orbit">
@@ -168,7 +224,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
 <div id="cross"></div>
 
 <div id="top">
-  <div class="brand">Sant Honorat 30<small>maqueta 3D</small></div>
+  <div class="brand">Sant Honorat<small>maqueta 3D</small></div>
   <div class="seg" id="modeSeg"><button data-mode="walk">Passejar</button><button data-mode="orbit" class="on">Maqueta</button></div>
   <button id="btnPanel" title="Mostra/amaga el panell">Panell</button>
   <button id="btnHelp" class="round" title="Ajuda (H)">?</button>
@@ -181,7 +237,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
     <div class="mut">Punts de vista</div>
     <div class="row" id="viewSeg"><button data-view="general">General</button><button data-view="carrer">Façana carrer</button><button data-view="pati">Façana pati</button><button data-view="planta">Zenital</button></div>
     <label><input type="checkbox" id="chkRoof" checked>Teulada (només amb totes les plantes)</label>
-    <label><input type="checkbox" id="chkLabels" checked>Etiquetes de sales</label>
+    <label><input type="checkbox" id="chkLabels">Mostrar els noms dels espais (maqueta)</label>
     <label><input type="checkbox" id="chkCut" checked>Tallar la mitgera propera (maqueta)</label>
     <label title="Les plantes i la teulada amagades continuen projectant ombra, com a la realitat"><input type="checkbox" id="chkGhost" checked>Ombres reals (mantén les plantes ocultes com a ombra)</label>
   </div></details>
@@ -189,8 +245,8 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
   <details open><summary>Anar a…</summary><div class="sec"><div id="tp"></div></div></details>
 
   <details><summary>Qualitat</summary><div class="sec">
-    <div class="row sp"><span title="Alta: oclusió ambiental i antialiàsing (ordinador). Mòbil: més ràpida.">Qualitat gràfica</span><select id="selQuality"><option value="alta">Alta (ordinador)</option><option value="mobil">Mòbil (ràpida)</option></select></div>
-    <div class="row sp"><span>Qualitat d'ombres</span><select id="selShadow"><option value="4096">Alta (4096)</option><option value="2048">Mitjana (2048)</option><option value="1024">Baixa (1024)</option></select></div>
+    <div class="row sp"><span title="Alta: més detall a les cantonades i vores més netes (ordinador). Mòbil: més ràpida.">Qualitat gràfica</span><select id="selQuality"><option value="alta">Alta (ordinador)</option><option value="mobil">Mòbil (ràpida)</option></select></div>
+    <div class="row sp"><span>Qualitat d'ombres</span><select id="selShadow"><option value="4096">Alta</option><option value="2048">Mitjana</option><option value="1024">Baixa</option></select></div>
   </div></details>
 
   <details><summary>Mobles</summary><div class="sec">
@@ -205,7 +261,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
     <div class="mut">Catàleg: s'afegeix davant de la càmera i activa l'edició</div>
     <div id="catalog"></div>
     <div class="mut">La distribució es desa automàticament al navegador.</div>
-    <div class="row"><button id="btnExport">Exportar distribució (JSON)</button><button id="btnImport">Importar / enganxar</button><button id="btnReset">Restablir</button></div>
+    <div class="row"><button id="btnExport">Exportar mobles</button><button id="btnImport">Importar / enganxar</button><button id="btnReset">Restablir</button></div>
   </div></details>
 </aside>
 
@@ -225,9 +281,14 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
     <path d="M0-49l-4 -2h8z" fill="#fff" transform="translate(0 2)"/>
   </svg>
   <div class="t always"><span id="timeTxt">15 d'abril</span><span id="sunTxt"></span><span class="mut leg">Verd: façana del pati · groc: sol</span>
-    <div class="seg" id="presetSeg" role="group" aria-label="Moment del dia"><button data-p="mati">Matí<small>10:30</small></button><button data-p="migdia" class="on">Migdia<small>13:30</small></button><button data-p="tarda">Tarda<small>18:30</small></button><button data-p="nit">Nit<small>21:00</small></button></div></div>
+    <div class="seg" id="presetSeg" role="group" aria-label="Moment del dia"><button data-p="mati">Matí<small>10:30</small></button><button data-p="migdia" class="on">Migdia<small>13:30</small></button><button data-p="tarda">Tarda<small>18:30</small></button><button data-p="nit">Nit<small>21:00</small></button></div><button id="btnLlums" title="Encendre i apagar llums">💡 Llums</button></div>
 </div>
 
+<div id="lightsSheet" role="dialog" aria-label="Llums de casa">
+  <div class="lsTop"><b>Llums</b><span class="lbtns"><button id="lightsAll">Tots</button><button id="lightsNone">Cap</button><button id="lightsClose" class="round" title="Tanca">✕</button></span></div>
+  <div class="mut" style="margin:0 2px 6px">També pots tocar un llum a l'escena per encendre'l o apagar-lo.</div>
+  <div id="lightsList"></div>
+</div>
 <div id="hudBar"><div id="hudLevel">Maqueta</div><div id="hudRoom">—</div></div>
 <div id="ioDlg"><div class="card">
   <h2 id="ioTitle">Distribució de mobles (JSON)</h2>
@@ -239,19 +300,22 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
 </div></div>
 <div id="walkHint">Clica a l'escena per mirar amb el ratolí · Esc per sortir · WASD per caminar</div>
 <div id="fps"></div>
+<div id="selBar" role="toolbar" aria-label="Moble seleccionat"><button data-b="btnRotL" title="Gira −15°">⟲</button><button data-b="btnRotR" title="Gira +15°">⟳</button><button data-b="btnDup" title="Duplica">⧉</button><button data-b="btnDel" title="Elimina">🗑</button><button data-x="1" title="Deixa de seleccionar">✕</button></div>
+<div id="lmPill">Carregant la llum…</div>
+<div id="onb" role="dialog" aria-label="Benvinguda"><p>Toca <b>Passejar</b> per entrar a la casa · arrossega per girar la maqueta.</p><div class="row"><button id="onbOk">D'acord</button><button id="onbWalk" class="on">Passejar</button></div></div>
 <div id="toast"></div>
 <div id="joy"><div id="joyKnob"></div></div>
 
-<div id="help"><div class="card">
-  <h2>Sant Honorat 30 · maqueta 3D</h2>
+<div id="help"><div class="card"><button class="x round" id="helpX" title="Tanca">✕</button>
+  <h2>Sant Honorat · maqueta 3D</h2>
   <div class="mut">Generada a partir de les dades del projecte executiu (A09/A10/A11/A14, maig 2026). Cotes dels plànols a escala, ±5–10 cm.</div>
   <h3>Passejar (primera persona)</h3>
   <table>
-    <tr><td>W A S D / fletxes</td><td>Caminar (A/D laterals; fletxes esquerra/dreta giren)</td></tr>
-    <tr><td>Ratolí</td><td>Clica l'escena per capturar el ratolí i mirar; Esc l'allibera. Si no es captura, arrossega per mirar.</td></tr>
-    <tr><td>Majúscules</td><td>Córrer</td></tr>
-    <tr><td>Escales</td><td>Puja i baixa amb normalitat; els graons ≤ 25 cm se salten sols. Al pati/terrassa hi ha balconeres practicables; al carrer, finestres amb ampit de 65 cm i barana.</td></tr>
-    <tr id="helpTouch"><td>Tàctil</td><td>Joystick a l'esquerra per moure's; arrossega la resta de la pantalla per mirar</td></tr>
+    <tr class="kb"><td>W A S D / fletxes</td><td>Caminar (A/D laterals; fletxes esquerra/dreta giren)</td></tr>
+    <tr class="kb"><td>Ratolí</td><td>Clica l'escena per capturar el ratolí i mirar; Esc l'allibera. Si no es captura, arrossega per mirar.</td></tr>
+    <tr class="kb"><td>Majúscules</td><td>Córrer</td></tr>
+    <tr><td>Escales</td><td>Puja i baixa amb normalitat; els graons de fins a 25 cm es pugen sols. Al pati/terrassa hi ha balconeres practicables; al carrer, finestres amb ampit de 65 cm i barana.</td></tr>
+    <tr id="helpTouch"><td>Tàctil</td><td>Joystick a l'esquerra per moure's (a fons, més ràpid); arrossega la resta de la pantalla per mirar; dos dits: pessic per obrir o tancar el camp de visió; doble toc: mirada recta</td></tr>
   </table>
   <h3>Maqueta (vista exterior)</h3>
   <table>
@@ -272,8 +336,8 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
     <tr><td>Desar</td><td>Automàtic al navegador. «Exportar» obre un quadre amb el JSON (botó «Copiar»); «Importar» permet enganxar-hi el JSON o carregar un fitxer; «Restablir» torna a la distribució del plànol.</td></tr>
   </table>
   <h3>Altres tecles</h3>
-  <table><tr><td><span class="kbd">M</span></td><td>Alterna passejar / maqueta</td></tr><tr><td><span class="kbd">L</span></td><td>Etiquetes</td></tr><tr><td><span class="kbd">H</span></td><td>Aquesta ajuda</td></tr></table>
-  <div class="row" style="margin-top:16px;justify-content:flex-end"><button id="helpClose" class="on">Entesos</button></div>
+  <table class="kbt"><tr class="kb"><td><span class="kbd">M</span></td><td>Alterna passejar / maqueta</td></tr><tr class="kb"><td><span class="kbd">L</span></td><td>Noms dels espais</td></tr><tr class="kb"><td><span class="kbd">H</span></td><td>Aquesta ajuda</td></tr></table>
+  <div class="row foot" style="margin-top:16px;justify-content:flex-end"><button id="helpClose" class="on">Entesos</button></div>
 </div></div>
 
 <div id="bootErr"></div>
@@ -281,7 +345,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
 
 <script type="application/json" id="house-data">{
   "meta": {
-    "name": "Sant Honorat 30, Sabadell — proposta (projecte executiu A09/A10/A11/A14, maig 2026)",
+    "name": "Sant Honorat, Sabadell — proposta (projecte executiu A09/A10/A11/A14, maig 2026)",
     "units": "metres",
     "coords": "x = distància des de la cara exterior de la façana del carrer cap al pati (eix llarg). y = distància transversal des de la cara exterior de la mitgera 28 cap a la mitgera 32. z = alçada sobre el paviment de planta baixa.",
     "site": {
@@ -1066,7 +1130,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
           ]
         },
         {
-          "name": "Distribuïdor + escala",
+          "name": "Distribuïdor i escala",
           "area": 6.32,
           "poly": [
             [
@@ -2483,7 +2547,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
 }</script>
 <script>
   /* si el mòdul no arriba a executar-se (p. ex. sense connexió al CDN) s'avisa a l'usuari */
-  setTimeout(function(){ if(!window.__SH_READY){ var b=document.getElementById('bootErr'); if(b && b.style.display!=='block'){ b.style.display='block'; b.textContent="No s'ha pogut carregar Three.js. Comprova la connexió a Internet i recarrega la pàgina."; } } }, 12000);
+  setTimeout(function(){ if(!window.__SH_READY){ var b=document.getElementById('bootErr'); if(b && b.style.display!=='block'){ b.style.display='block'; b.textContent="No s'ha pogut carregar la maqueta. Recarrega la pàgina."; } } }, 12000);
 </script>
 <script type="importmap">
 {
@@ -2495,7 +2559,7 @@ body.touch[data-mode=walk] #hudRoom{font-size:14px}
 </script>
 <script type="module">
 /* =====================================================================
-   Sant Honorat 30 — maqueta 3D interactiva
+   Sant Honorat — maqueta 3D interactiva
    Tota la geometria es genera a partir de les dades JSON incrustades.
    Mapeig: Three.x = x pla, Three.y = z pla (alçada), Three.z = y pla.
    ===================================================================== */
@@ -2505,6 +2569,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const TEST = !!globalThis.__SH_TEST__;
+const WALK_FOV = 55;
 const DATA = JSON.parse(document.getElementById('house-data').textContent);
 /* correcció de dades (coordinació): el buit de forjat P1 de l'escala PB→P1 és la unió de dos rectangles.
    (house.json no es modifica; el parche s'aplica en memòria.) */
@@ -2529,18 +2594,24 @@ for (const L of DATA.levels) for (const f of L.facade_openings) if (f.facade ===
   const [L0, L1, L2] = DATA.levels;
   const inBox = (e, b) => e.x && e.y && e.x[0] >= b[0] - 0.1 && e.x[1] <= b[1] + 0.1 && e.y[0] >= b[2] - 0.1 && e.y[1] <= b[3] + 0.1;
   for (const e of L0.fixed_elements) if (e.type === 'sink' && inBox(e, [6.2, 7.6, 0.1, 1.9])) Object.assign(e, { x: [6.29, 6.66], y: [1.05, 1.50] });
+  for (const e of L0.fixed_elements) if (e.type === 'wc' && inBox(e, [6.2, 7.6, 0.1, 1.9])) Object.assign(e, { x: [6.29, 6.85], y: [0.45, 0.85] });
   L1.fixed_elements = L1.fixed_elements.filter(e => !inBox(e, [4.4, 6.7, 0.1, 2.6]));
   L1.fixed_elements.push({ type: 'wc', x: [4.50, 5.12], y: [1.55, 2.05] }, { type: 'sink_pedestal', x: [6.03, 6.48], y: [1.52, 2.12], note: 'pica de peu recuperada' });
   L2.fixed_elements = L2.fixed_elements.filter(e => !inBox(e, [10.4, 12.5, 1.1, 4.2]));
   L2.fixed_elements.push({ type: 'wc', x: [11.75, 12.43], y: [2.45, 2.90] });
   const W = (L, id) => L.walls.find(w => w.id === id);
   const white = '#f2efe9';
+  { const o = (W(L0, 'bany1-top') || {}).openings; if (o && o[0]) Object.assign(o[0], { hinge: 'end' }); }   // A09: frontissa a x 7.25
   if (W(L1, 'bany2-passadis')) W(L1, 'bany2-passadis').openings = [{ type: 'door', along: [5.22, 5.92], sill: 0, height: 2.1, hinge: 'end', swing: -1, color: white }];
   if (W(L2, 'bany3-passadis')) W(L2, 'bany3-passadis').openings = [{ type: 'door', along: [11.08, 11.78], sill: 0, height: 2.1, hinge: 'end', swing: 1, color: white }];
   if (W(L1, 'bany2-escala')) W(L1, 'bany2-escala').openings = [{ type: 'window_int', along: [0.16, 1.04], sill: 1.05, height: 1.59 }];
   if (W(L2, 'escala-bany3')) W(L2, 'escala-bany3').openings = (W(L2, 'escala-bany3').openings || []).concat([{ type: 'window_int', along: [3.28, 4.16], sill: 1.05, height: 1.59 }]);
   /* pou de llum (xemeneia) de la claraboia: A10, planta P2 (quadrat discontinu sobre l'escala) → x 7.39–8.79, y 1.53–2.83 */
   const sk = DATA.roof.skylights[0]; Object.assign(sk, { x: [7.39, 8.79], y: [1.53, 2.83] });
+  /* A14: 4 fulles iguals a la façana del pati de PB (corredissa) i de P1 (3 fixes + balconera) */
+  for (const f of L0.facade_openings) if (f.facade === 'patio' && f.type === 'glazing_sliding') f.panels = 4;
+  { const fx = L1.facade_openings.find(f => f.facade === 'patio' && f.type === 'glazing_fixed'), bl = L1.facade_openings.find(f => f.facade === 'patio' && f.type === 'balconera');
+    if (fx && bl) { const y0 = fx.y[0], y1 = bl.y[1], wl = (y1 - y0) / 4; fx.y = [y0, y0 + 3 * wl]; fx.panels = 3; bl.y = [y0 + 3 * wl, y1]; } }
 }
 /* Illa de cuina (A20 alçat A + planta, A21 alçat D, amidaments 10.10): 3.04 × 0.90, alçada total 0.95 (0.93 + taulell 0.02).
    Alçat D: 1.00 de pas fins a la bancada (0.60) → y = 1.76–2.66. Només 2 tamborets (alçat A), al costat del pas cap a les lleixes. */
@@ -2570,7 +2641,7 @@ const PLOT_END = DATA.envelope.plot_end_x;
 const COL = Object.assign({}, DATA.materials_hint, {
   parets: '#f3eee8', obra_vista: '#8a5a44', rajola_clara: '#c8683a', fusta: '#dfc08a',
   pink: '#b07f72', pinkSteel: '#b9806e', pine: '#e2c48f', pineDoor: '#e6cc95', terrazzo: '#d9d4cb', green: '#4f6e55', greyGreen: '#7f8f78',
-  stucco: '#ece5db', render: '#f6f4ef', navy: '#2a3550', patioPave: '#cf7552',
+  stucco: '#ece5db', render: '#e6d6b8', navy: '#2a3550', patioPave: '#c27c63',
 });
 const SITE = DATA.meta.site;
 const DEFAULT_AZ = DATA.meta.orientation.patio_facade_azimuth_deg;
@@ -2652,7 +2723,7 @@ const TEXDEF = {
     for (let k = 0; k < 1100; k++) { g.fillStyle = `rgba(50,28,18,${r() * 0.16})`; g.fillRect(r() * w, r() * h, 2, 2); }
     for (let k = 0; k < 260; k++) { g.fillStyle = `rgba(230,215,200,${r() * 0.10})`; g.fillRect(r() * w, r() * h, 3, 2); }
   }),
-  stone: () => ctex([512, 512], [1.6, 1.6], (g, w, h) => {
+  stone: () => ctex([512, 512], [0.8, 0.8], (g, w, h) => {
     /* paredat de pedra irregular: filades de pedres arrodonides amb ombra inferior i junt de morter */
     const r = rng(31); g.fillStyle = '#a99c8c'; g.fillRect(0, 0, w, h);
     for (let k = 0; k < 2200; k++) { const v = 140 + r() * 60 | 0; g.fillStyle = `rgba(${v},${v - 8},${v - 16},0.35)`; g.fillRect(r() * w, r() * h, 2, 2); }
@@ -2898,7 +2969,7 @@ function rpPatch(shader) {
     .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef RP_MACRO_ON\n diffuseColor.rgb *= rpMacro();\n#endif')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n#ifdef RP_CAO\n { float cao = rpCao(); reflectedLight.indirectDiffuse *= cao; reflectedLight.indirectSpecular *= mix(1.0, cao, 0.7); }\n#endif')
     .replace('#include <opaque_fragment>', '#ifdef RP_FRES\n diffuseColor.a = clamp(diffuseColor.a + 0.55 * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 4.0), 0.0, 0.85);\n#endif\n#include <opaque_fragment>')
-    .replace('#include <fog_fragment>', '#include <fog_fragment>\n#if defined(RP_GROUND) && defined(USE_FOG)\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(45.0, 160.0, length(vRPw.xz - rpGc)));\n#endif');
+    .replace('#include <fog_fragment>', '#include <fog_fragment>\n#if defined(RP_GROUND) && defined(USE_FOG)\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(30.0, 115.0, length(vRPw.xz - rpGc)));\n#endif');
 }
 const RP_CFG = {
   plaster: { cao: 1, macro: 0.05 }, slab: { cao: 1, macro: 0.05 }, beigewall: { cao: 1 }, stairgrey: { cao: 1 }, gtile: { cao: 1 },
@@ -2942,7 +3013,7 @@ function getMat(key) {
     case 'blind': m = S({ map: tex('blind'), roughness: 0.9, side: THREE.DoubleSide }); break;
     case 'pinkst': m = S({ color: COL.pinkSteel, roughness: 0.48, metalness: 0.2 }); break;
     case 'greygreen': m = S({ color: COL.greyGreen, roughness: 0.5, metalness: 0.1 }); break;
-    case 'mirror': m = S({ color: 0xd5dde2, roughness: 0.03, metalness: 1 }); break;
+    case 'mirror': m = S({ color: 0xd5dde2, roughness: 0.15, metalness: 1, envMapIntensity: 0.3 }); break;   // de lluny; a prop hi ha el reflex real (mirrorsUpdate)
     case 'mitgera': m = S({ color: COL.mitgeres_exterior, map: tex('plaster'), roughness: 0.97 }); break;
     case 'slab': m = S({ color: 0xe7e4df, map: tex('plaster'), roughness: 0.95 }); break;   // sostres: guix pintat blanc
     case 'brick': m = S({ map: tex('brick'), roughness: 0.9 }); break;
@@ -2974,6 +3045,9 @@ function getMat(key) {
     case 'ceramic': m = S({ color: 0xf1ebe1, roughness: 0.3 }); break;
     case 'fanbody': m = S({ color: 0x2f3236, roughness: 0.5, metalness: 0.4 }); break;
     case 'lamp': m = S({ color: 0xfff1d6, emissive: 0xffc27a, emissiveIntensity: 0, roughness: 0.6 }); break;
+    case 'claylamp': m = S({ color: 0xb8643f, emissive: 0xffb36b, emissiveIntensity: 0, roughness: 0.9 }); break;   // interior de fang cru del penjant de ceràmica
+    case 'glaze': m = new THREE.MeshPhysicalMaterial({ map: glazeTexture(), roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.15, metalness: 0 }); break;   // esmalt celadó
+    case 'cable': m = S({ color: 0x5a6a5e, roughness: 0.95 }); break;   // cable de roba
     default: m = S({ color: 0xff00ff });
   }
   rpApply(key, m); pbrApply(key, m);
@@ -2988,7 +3062,7 @@ function getMat(key) {
 const MAT_PBR = {
   woodfloor: { map: 'textures/parquet_diff.webp', normalMap: 'textures/parquet_nor.webp', roughnessMap: 'textures/parquet_rough.webp', size: [3.4, 3.4] },   // Poly Haven herringbone_parquet
   plaster: { map: 'textures/plaster_diff.webp', normalMap: 'textures/plaster_nor.webp', roughnessMap: 'textures/plaster_rough.webp', size: [2, 2], normalScale: 0.6 },   // plastered_wall (albedo normalitzat: el color el dona el material)
-  stucco: { map: 'textures/facade_diff.webp', normalMap: 'textures/facade_nor.webp', roughnessMap: 'textures/facade_rough.webp', size: [3, 0.75], tint: '#ffffff' },   // beige_wall_002: façana del carrer
+  stucco: { map: 'textures/facade_diff.webp', normalMap: 'textures/facade_nor.webp', roughnessMap: 'textures/facade_rough.webp', size: [3, 0.75], tint: '#f3dfb8' },   // RAL 1001 beix, suau   // beige_wall_002: façana del carrer
   brick: { map: 'textures/brick_diff.webp', normalMap: 'textures/brick_nor.webp', roughnessMap: 'textures/brick_rough.webp', size: [1.4, 1.4] },   // red_brick
   roof: { map: 'textures/roof_diff.webp', normalMap: 'textures/roof_nor.webp', roughnessMap: 'textures/roof_rough.webp', size: [4, 4] },   // clay_roof_tiles (4 m, teula de ~18 cm)
   cementred: { map: 'textures/redfloor_diff.webp', normalMap: 'textures/redfloor_nor.webp', roughnessMap: 'textures/redfloor_rough.webp', size: [2.5, 2.5], normalScale: 0.35, roughness: 1 },   // red_plaster_weathered → paviment rosat PB (rugositat 0.45–0.6 al mapa)
@@ -3315,7 +3389,7 @@ function buildFacades(i) {
     if (f.type === 'garage_door_basculant') {
       /* porta de garatge: plafons verticals gris-verd amb travesser de vidre */
       const zt = o.z0 + 2.05, np = 8, pwid = (f.y[1] - f.y[0]) / np;
-      pbox(i, 'main', 'metal', 0.06, 0.075, f.y[0], f.y[1], o.z0, o.z1);
+      pbox(i, 'main', 'greygreen', 0.06, 0.075, f.y[0], f.y[1], o.z0, o.z1);
       for (let k = 0; k < np; k++) pbox(i, 'main', 'greygreen', 0.0, 0.05, f.y[0] + k * pwid + 0.006, f.y[0] + (k + 1) * pwid - 0.006, o.z0, zt);
       pbox(i, 'main', 'glass', 0.03, 0.04, f.y[0] + 0.02, f.y[1] - 0.02, zt + 0.04, o.z1 - 0.03);
       pbox(i, 'main', 'greygreen', 0.0, 0.05, f.y[0], f.y[1], zt, zt + 0.04);
@@ -3349,7 +3423,7 @@ function buildFacades(i) {
   const pops = L.facade_openings.filter(f => f.facade === 'patio').map(f => ({ u0: f.y[0], u1: f.y[1], z0: FZ[i] + f.sill, z1: FZ[i] + f.sill + f.height, f }));
   for (const r of wallRects(I.y0, I.y1, FZ[i] - 0.02, CZ[i], pops)) pbox(i, 'main', thrKey(i, r, 'render'), xa, xb, r[0], r[1], r[2], r[3], 'block');
   for (const o of pops) {
-    const f = o.f; let passable = false, panels = Math.max(1, Math.round((f.y[1] - f.y[0]) / 1.3));
+    const f = o.f; let passable = false, panels = f.panels || Math.max(1, Math.round((f.y[1] - f.y[0]) / 1.3));
     if (f.type === 'glazing_sliding') { panels = f.panels || 3; passable = Array.from({ length: panels }, (_, k) => k === Math.floor(panels / 2)); }
     else if (i === 2 && f.type === 'balconera') passable = true;
     glazing(i, xf, f.y[0], f.y[1], o.z0, o.z1, { panels, passable, depth: 0.10 });
@@ -3361,7 +3435,7 @@ function buildBlinds() {
      P2: com abans, una mica desplegades sobre les obertures (amb calaix). PB i P1: enrotllades amunt a la llinda, amb les cintes penjant */
   { const I = LV[2].interior, xb = PATIO_X[2] + PATIO_T / 2 + 0.05, z0 = FZ[2], zt = z0 + 2.4;   // 8.78
     pbox(2, 'main', 'greygreen', xb - 0.02, xb + 0.10, I.y0, I.y1, zt, zt + 0.15);
-    const pan = [[I.y0 + 0.03, 1.04, z0 + 0.25], [3.1, I.y1 - 0.03, z0 + 0.25], [1.1, 2.04, zt - 0.38], [2.1, 3.04, zt - 0.95]];
+    const pan = [[I.y0 + 0.03, 1.04, zt - 0.38], [3.1, I.y1 - 0.03, zt - 0.38], [1.1, 2.04, zt - 0.38], [2.1, 3.04, zt - 0.95]];
     for (const [ya, yb, zb] of pan) { pbox(2, 'main', 'blind', xb, xb + 0.012, ya, yb, zb, zt); pbox(2, 'main', 'greygreen', xb - 0.005, xb + 0.02, ya, yb, zb - 0.025, zb); }
     for (const yy of [1.0, 3.2]) pbox(2, 'main', 'metal', xb - 0.002, xb + 0.004, yy, yy + 0.004, z0 + 0.25, zt);
   }
@@ -3407,6 +3481,7 @@ function buildWalls(i) {
     /* correcció: una obertura que cau sobre un buit de forjat adjacent a la paret es desplaça fins al terra practicable */
     for (const op of ops) for (const hr of holeRects(L)) {
       if (op.o.sill > 0.5) continue;      // finestres altes (p. ex. banys → ull de l'escala): no es desplacen
+      if (w.id === 'distribuidor-estudi') continue;   // A09: la porta de l'estudi és a y 1.18–2.08 (el buit real hi acaba en corba, no hi cau)
       const touches = alongY ? (hr[0] <= c + t / 2 + 0.05 && hr[1] >= c - t / 2 - 0.05) : (hr[2] <= c + t / 2 + 0.05 && hr[3] >= c - t / 2 - 0.05);
       const h0 = alongY ? hr[2] : hr[0], h1 = alongY ? hr[3] : hr[1];
       const ov = Math.min(op.u1, h1) - Math.max(op.u0, h0);
@@ -3551,7 +3626,8 @@ function buildBathrooms() {
     if (w.id === 'bany1-escala') { const st = L0.stairs[0]; pbox(0, 'main', 'pine', w.from[0] + w.thickness / 2, w.from[0] + w.thickness / 2 + T, w.from[1], w.to[1], z0 - 0.02, z0 + Math.min(w.height || 1.2, 12 * st.rise_total / st.risers - 0.012)); }
   }
   /* sostre baix del bany 1 (sota l'escala): tanca el volum perquè no es vegi el lavabo des de l'escala */
-  { const zc = z0 + (L0.bany1_ceiling_z || 2.25); pbox(0, 'main', 'slab', 6.29, 7.505, 0.16, 1.86, zc, zc + 0.06); pbox(0, 'main', 'pine', 6.29, 7.505, 0.16, 1.89, zc + 0.06, zc + 0.08); }   // acaba darrere la contrapetja del graó 13 (sense solapaments amb l'escala d'acer)
+  { const st = L0.stairs[0], zc = z0 + Math.min(L0.bany1_ceiling_z || 2.25, 12 * st.rise_total / st.risers - 0.012);   // el sostre baix comença just on acaba l'envà (bany tancat, A17)
+    pbox(0, 'main', 'slab', 6.29, 7.555, 0.16, 1.86, zc, zc + 0.06); pbox(0, 'main', 'pine', 6.29, 7.555, 0.16, 1.89, zc + 0.06, zc + 0.08); }   // acaba darrere la contrapetja del graó 13 (sense solapaments amb l'escala d'acer)
 }
 
 /* ---------- baranes ---------- */
@@ -3665,7 +3741,7 @@ function steelRail(gi, axis, sgn, c, steps, H = 0.95) {
   for (const u of [u0, u1]) rb(u - 0.013, u + 0.013, -0.013, 0.013, zl(u) - 0.02, zl(u) + H - 0.016);   // muntants
 }
 /* graó d'acer plegat de 8 mm: planxa horitzontal + contrapetja + cantells laterals (fons obert) */
-function steelStep(gi, s, top, R, riserAt) {
+function steelStep(gi, s, top, R, riserAt, zMin = -Infinity) {
   const t = 0.008;
   if (s.rect) {
     const [x0, x1, y0, y1] = s.rect;
@@ -3674,7 +3750,7 @@ function steelStep(gi, s, top, R, riserAt) {
     const alongX = riserAt === '+x' || riserAt === '-x';
     const rx = riserAt === '-x' ? [x1 - t, x1] : riserAt === '+x' ? [x0, x0 + t] : [x0, x1];
     const ry = riserAt === '-y' ? [y1 - t, y1] : riserAt === '+y' ? [y0, y0 + t] : [y0, y1];
-    if (riserAt) pbox(gi, 'main', 'pinkst', rx[0], rx[1], ry[0], ry[1], top - R, top - t);
+    if (riserAt) pbox(gi, 'main', 'pinkst', rx[0], rx[1], ry[0], ry[1], Math.max(top - R, zMin), top - t);
     /* cantells laterals (plec de la xapa) */
     if (alongX) { for (const [a, b] of [[y0, y0 + t], [y1 - t, y1]]) pbox(gi, 'main', 'pinkst', x0, x1, a, b, top - 0.06, top + 0.025); }
     else { for (const [a, b] of [[x0, x0 + t], [x1 - t, x1]]) pbox(gi, 'main', 'pinkst', a, b, y0, y1, top - 0.06, top + 0.025); }
@@ -3683,7 +3759,7 @@ function steelStep(gi, s, top, R, riserAt) {
     const p0 = s.poly[0], p1 = s.poly[1], cx = (s.poly[0][0] + s.poly[1][0] + s.poly[2][0]) / 3, cy = (s.poly[0][1] + s.poly[1][1] + s.poly[2][1]) / 3;
     let nx = -(p1[1] - p0[1]), ny = p1[0] - p0[0]; const nl = Math.hypot(nx, ny); nx = nx / nl * t; ny = ny / nl * t;
     if (nx * (cx - p0[0]) + ny * (cy - p0[1]) < 0) { nx = -nx; ny = -ny; }
-    prism(gi, 'pinkst', [p0, p1, [p1[0] + nx, p1[1] + ny], [p0[0] + nx, p0[1] + ny]], top - R, top - t);
+    prism(gi, 'pinkst', [p0, p1, [p1[0] + nx, p1[1] + ny], [p0[0] + nx, p0[1] + ny]], Math.max(top - R, zMin), top - t);
   }
 }
 /* graó d'obra tancat amb la cara inferior inclinada (sotaescala): rectangle en planta, sota = soff(y del pla) */
@@ -3755,7 +3831,9 @@ function buildStairs() {
     const steps = stairSteps(st).filter(s => s.k >= 6);
     steps.forEach(s => {
       const fl = st.flights.find(f => s.k >= f.steps[0] && s.k <= f.steps[1]);
-      steelStep(i, s, T(s.k), R, fl && fl.dir ? fl.dir : null);
+      /* graons sobre el bany 1: la contrapetja s'atura damunt del seu sostre (no el travessa) */
+      const overBath = s.k >= 13 && s.k <= 14, zb = Math.min(LV[0].bany1_ceiling_z || 2.25, 12 * R - 0.012) + 0.08;
+      steelStep(i, s, T(s.k), R, fl && fl.dir ? fl.dir : null, overBath ? FZ[i] + zb : -Infinity);
     });
     const tr = (k0, k1) => steps.filter(s => s.k >= k0 && s.k <= k1 && s.rect).map(s => ({ s, top: T(s.k) }));
     steelRail(i, 'x', -1, 1.06 - 0.015, tr(6, 12).map(q => ({ a: q.s.rect[0], b: q.s.rect[1], top: q.top })));
@@ -3817,6 +3895,40 @@ function buildExterior() {
   pbox(4, 'main', 'grass', PLOT_END + 0.15, 48, 0, ENVW, -0.2, -0.05);
 }
 
+/* ---------- context urbà (només passejant): illa de cases de davant i veïns de banda ----------
+   Volums senzills de façana arrebossada; no projecten ombra ni entren a la llum cuita.
+   A la maqueta s'amaguen perquè no tapin la casa tallada. */
+let CTX = null;
+function buildContext() {
+  if (typeof scene === 'undefined' || !scene || TEST) return;
+  if (CTX) { scene.remove(CTX); CTX.traverse(o => o.geometry && o.geometry.dispose()); }
+  CTX = new THREE.Group(); CTX.name = 'context'; CTX.visible = false;
+  const S0 = EXT.street, xo = S0.x[0] - S0.sidewalk_width, r = rng(4242);
+  const cols = ['#e7dccb', '#d9cdb8', '#ece6da', '#d4c3a8', '#e2d6c6', '#cfc6b8'];
+  const mats = cols.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, map: tex('plaster') }));
+  const win = new THREE.MeshStandardMaterial({ color: 0x3e464e, roughness: 0.3, metalness: 0.15 });
+  const add = (x0, x1, y0, y1, h, m, front) => {
+    const g = new THREE.BoxGeometry(x1 - x0, h, y1 - y0); const o = new THREE.Mesh(g, m); o.position.set((x0 + x1) / 2, h / 2 - 0.1, -(y0 + y1) / 2); CTX.add(o);
+    /* finestres a la façana que dona al carrer (x = front) */
+    if (front != null) {
+      const nf = Math.max(2, Math.floor((h - 0.6) / 3.0)), w = y1 - y0, nw = Math.max(1, Math.round(w / 2.6));
+      for (let f = 0; f < nf; f++) for (let k = 0; k < nw; k++) {
+        const wy = y0 + (k + 0.5) * w / nw, z = (f === 0 ? 0.25 : f * 3.0 + 0.9), wh = f === 0 ? 2.4 : 1.6;
+        const q = new THREE.Mesh(new THREE.BoxGeometry(0.06, wh, Math.min(1.3, w / nw - 0.5)), win); q.position.set(front, z + wh / 2, -wy); CTX.add(q);
+      }
+    }
+  };
+  /* illa de davant: façanes de 5–9 m d'amplada i 7–13 m d'alçada */
+  for (let y = -40; y < 46;) { const w = 5 + r() * 4, h = 7 + Math.floor(r() * 3) * 3 + r() * 0.6; add(xo - 12, xo, y, y + w, h, mats[Math.floor(r() * mats.length)], xo + 0.03); y += w; }
+  /* veïns de banda (entre mitgeres) i les cases que segueixen el carrer */
+  const dep = 13;
+  add(0, dep, -9, -0.03, 9.6, mats[1], -0.03); add(0, dep * 0.8, -16, -9, 7.2, mats[3], -0.03); add(0, dep, -40, -16, 10.2, mats[0], -0.03);
+  add(0, dep, ENVW + 0.03, ENVW + 6.5, 8.4, mats[2], -0.03); add(0, dep * 0.85, ENVW + 6.5, ENVW + 13, 10.8, mats[5], -0.03); add(0, dep, ENVW + 13, 46, 9.3, mats[4], -0.03);
+  for (const o of CTX.children) { o.castShadow = false; o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); o.userData.noLM = true; }
+  scene.add(CTX);
+}
+function contextVisibility() { if (CTX) CTX.visible = S.mode === 'walk'; }
+
 /* ---------- sales (HUD i teleports) ---------- */
 function buildRooms() {
   LV.forEach((L, i) => L.rooms.forEach(r => {
@@ -3862,70 +3974,239 @@ function buildLabels() {
 }
 
 /* ---------- llums interiors ---------- */
-const LAMP_DEF = [
-  [0, 3.2, 2.1], [0, 13.3, 1.9], [0, 16.6, 1.81, 'dbl'],
-  [1, 2.4, 2.1, 'fan'], [1, 12.7, 2.1],
-  [2, 2.4, 2.1, 'fan'], [2, 14.6, 2.1, 'fan'],
+/* =====================================================================
+   PUNTS DE LLUM segons el plànol I04 «Instal·lacions. Electricitat» (Projecte executiu, pàg. 49) — vegeu /home/claude/bake/lights_table.md
+   Cada interruptor (LIGHT_SW) és una capa de llum cuita a la Nit: es pot encendre/apagar per separat.
+   Coordenades del pla (x des de la façana del carrer, y des de la mitgera 28), alçades sobre el terra de la planta.
+   ===================================================================== */
+const LIGHT_SW = [
+  /* --- PB --- */
+  { id: 'garatge', lv: 0, room: 'Garatge', name: 'Llums del garatge', type: 'sostre', pts: [[1.82, 1.5], [1.82, 3.0], [4.55, 1.5], [4.55, 3.0]] },
+  { id: 'rebedor', lv: 0, room: 'Rebedor', name: 'Llums del rebedor', type: 'sostre', pts: [[7.05, 2.95], [8.3, 2.95], [9.55, 2.95]] },
+  { id: 'bany1', lv: 0, room: 'Bany 1', name: 'Encastats del bany', type: 'encastat', zc: 'bany1', pts: [[6.85, 1.15], [6.85, 0.8]] },
+  { id: 'escala_sota', lv: 0, room: 'Escala', name: 'Encastats sota l\'escala', type: 'sotagrao', pts: [[8.85, 0.3, 8], [8.3, 0.3, 10], [7.75, 0.3, 12]] },
+  { id: 'illa', lv: 0, room: 'Sala-cuina', name: 'Penjants de ceràmica (illa)', type: 'ceramica', pts: [[12.17, 2.26], [12.92, 2.26], [13.67, 2.26], [14.42, 2.26]] },
+  { id: 'led', lv: 0, room: 'Sala-cuina', name: 'LED sota els mobles', type: 'led', seg: [12.22, 14.78, 0.50, 1.445] },
+  { id: 'taula', lv: 0, room: 'Sala-cuina', name: 'Penjant de la taula', type: 'penjant', dbl: true, pts: [[16.75, 1.85]] },
+  { id: 'brac', lv: 0, room: 'Sala-cuina', name: 'Llum de braç (sofà)', type: 'brac', pts: [[18.85, 0.16, 1.80, 19.25, 1.15]] },
+  { id: 'pati', lv: 0, room: 'Pati i jardí', name: 'Llums baixos del pati', type: 'exterior', pts: [[24.85, 0.02, 0.30, 'y+'], [28.25, 0.02, 0.30, 'y+'], [31.65, 0.02, 0.30, 'y+']] },
+  /* --- P1 --- */
+  { id: 'hab1_vent', lv: 1, room: 'Habitació 1', name: 'Ventilador amb llum', type: 'ventilador', pts: [[2.4, 1.95]] },
+  { id: 'hab1_sostre', lv: 1, room: 'Habitació 1', name: 'Llums de sostre', type: 'sostre', pts: [[1.85, 3.06], [2.85, 3.06]] },
+  { id: 'passadis1', lv: 1, room: 'Passadís P1', name: 'Llum del passadís', type: 'sostre', pts: [[5.45, 3.07]] },
+  { id: 'bany2', lv: 1, room: 'Bany 2', name: 'Encastat del bany', type: 'encastat', pts: [[6.1, 0.65]] },
+  { id: 'distrib', lv: 1, room: 'Escala', name: 'Aplic del distribuïdor', type: 'aplic', pts: [[7.2, 4.18, 1.90, 'y-']] },
+  { id: 'escala_buit', lv: 1, room: 'Escala', name: 'Encastats sobre l\'escala', type: 'encastat', pts: [[7.1, 0.45], [7.65, 0.45], [8.45, 0.45], [9.25, 0.45], [9.85, 0.45]] },
+  { id: 'escala_graons', lv: 1, room: 'Escala', name: 'Llums de graó', type: 'esglao', pts: [[10.33, 3.72], [10.33, 3.95], [10.33, 3.15], [10.33, 2.35]] },
+  { id: 'estudi_vent', lv: 1, room: 'Estudi', name: 'Ventilador amb llum', type: 'ventilador', pts: [[12.75, 2.1]] },
+  { id: 'estudi_carril', lv: 1, room: 'Estudi', name: 'Carril de focus (prestatgeria)', type: 'carril', track: [11.95, 14.3, 3.55], pts: [[12.05, 3.55], [12.4, 3.55], [13.4, 3.55], [13.85, 3.55]] },
+  { id: 'estudi_aplics', lv: 1, room: 'Estudi', name: 'Aplics de paret', type: 'aplic', pts: [[11.6, 0.14, 1.90, 'y+'], [13.9, 0.14, 1.90, 'y+']] },
+  { id: 'passarela', lv: 1, room: 'Passarel·la', name: 'Llum baix de la passarel·la', type: 'exterior', pts: [[16.75, 4.18, 0.30, 'y-']] },
+  { id: 'terrassa1', lv: 1, room: 'Coberta P1', name: 'Llums de la coberta', type: 'exterior', pts: [[19.1, 4.18, 0.36, 'y-'], [19.1, 0.14, 0.36, 'y+']] },
+  /* --- P2 --- */
+  { id: 'hab2_vent', lv: 2, room: 'Habitació 2', name: 'Ventilador amb llum', type: 'ventilador', pts: [[2.4, 1.95]] },
+  { id: 'hab2_sostre', lv: 2, room: 'Habitació 2', name: 'Llums de sostre', type: 'sostre', pts: [[1.9, 3.05], [2.9, 3.05]] },
+  { id: 'rentador', lv: 2, room: 'Rentador', name: 'Encastats del rentador', type: 'encastat', pts: [[5.25, 2.6], [5.25, 2.25]] },
+  { id: 'passadis2', lv: 2, room: 'Passadís P2', name: 'Penjants del passadís', type: 'penjant', zd: 1.90, small: true, pts: [[5.6, 0.3], [8.45, 0.3], [11.35, 0.3]] },
+  { id: 'escala_p2', lv: 2, room: 'Escala', name: 'Aplic de l\'escala', type: 'aplic', pts: [[7.2, 4.18, 1.90, 'y-']] },
+  { id: 'bany3', lv: 2, room: 'Bany 3', name: 'Encastat del bany', type: 'encastat', pts: [[11.25, 3.85]] },
+  { id: 'bany3_focus', lv: 2, room: 'Bany 3', name: 'Focus del mirall', type: 'clip', pts: [[12.43, 3.0, 1.70, 'x-'], [12.43, 1.75, 1.70, 'x-']] },
+  { id: 'hab3_vent', lv: 2, room: 'Habitació 3', name: 'Ventilador amb llum', type: 'ventilador', pts: [[14.85, 2.15]] },
+  { id: 'hab3_armari', lv: 2, room: 'Habitació 3', name: 'Llums de l\'armari', type: 'encastat', pts: [[13.35, 3.3], [13.35, 2.65], [13.35, 2.0]] },
+  { id: 'hab3_tauletes', lv: 2, room: 'Habitació 3', name: 'Penjants de les tauletes', type: 'tauleta', pts: [[13.4, 3.55], [15.95, 3.55]] },
+  { id: 'hab3_aplic', lv: 2, room: 'Habitació 3', name: 'Aplic de paret', type: 'aplic', pts: [[14.85, 0.15, 1.90, 'y+']] },
+  { id: 'terrassa2', lv: 2, room: 'Terrassa P2', name: 'Llums de la terrassa', type: 'exterior', pts: [[16.85, 3.55, 0.30, 'x+'], [16.85, 0.7, 0.30, 'x+']] },
 ];
-/* aplics de ceràmica (escala i passadissos): [nivell, x, y, alçada sobre el terra, normal de la paret 'x+'|'x-'|'y+'|'y-'] */
-const SCONCES = [
-  [0, 6.30, 2.15, 2.0, 'x+'],            // PB rebedor, paret del garatge, al peu de l'escala
-  [0, 7.25, 1.87, 2.05, 'y+'],           // PB volum de pi del bany 1, sota l'arribada
-  [1, 6.63, 1.75, 1.95, 'x+'],           // P1 distribuïdor
-  [1, 4.85, 2.585, 1.95, 'y+'],          // P1 passadís (paret del bany 2)
-  [1, 10.32, 2.55, 1.95, 'x-'],          // P1 distribuïdor, cap a l'estudi
-  [2, 8.0, 0.16, 1.95, 'y+'],            // P2 passadís, davant del buit de l'escala
-  [2, 6.0, 1.11, 1.95, 'y-'],            // P2 passadís (paret del rentador)
-  [2, 12.1, 1.11, 1.95, 'y-'],           // P2 passadís (paret del bany 3)
-];
-function buildLamps() {
-  for (const [lv, x, y, kind] of LAMP_DEF) {
-    const zc = kind === 'dbl' ? CZ[1] : CZ[lv];
-    const bag = new Bag();
-    if (kind === 'fan') {
-      /* ventilador de sostre amb tres pales de fusta i llum opal */
-      const zd = zc - 0.42, T = (a, b, c) => new THREE.Matrix4().makeTranslation(a, b, c);
-      bag.geo('metal', new THREE.CylinderGeometry(0.06, 0.06, 0.03, 20), T(x, zc - 0.015, y));
-      bag.geo('metal', new THREE.CylinderGeometry(0.012, 0.012, zc - zd - 0.08, 8), T(x, (zc + zd) / 2 + 0.03, y));
-      bag.geo('fanbody', new THREE.CylinderGeometry(0.11, 0.13, 0.10, 28), T(x, zd + 0.02, y));
-      for (let k = 0; k < 3; k++) {
-        const a = k * Math.PI * 2 / 3;
-        const blade = new THREE.BoxGeometry(0.56, 0.012, 0.13); blade.translate(0.40, 0, 0); blade.rotateX(0.10); blade.rotateY(a);
-        bag.geo('pine', blade, T(x, zd + 0.01, y));
-        const arm = new THREE.BoxGeometry(0.16, 0.012, 0.035); arm.translate(0.16, 0, 0); arm.rotateY(a);
-        bag.geo('metal', arm, T(x, zd + 0.005, y));
+const LIGHT_BAKE = [];                 // llums per a Blender (export_scene.py → data/lamps.json)
+const LIGHT_EMIS = new Map();          // interruptor → { bags: Bag per nivell, meshes: [] } (parts que brillen)
+const LAMP_COL = 0xffc98a;
+const NRM = { 'y+': [0, 1], 'y-': [0, -1], 'x+': [1, 0], 'x-': [-1, 0] };
+/* textura de l'esmalt celadó (verd sàlvia amb acumulació més fosca i degoteig cap a la vora) */
+function glazeTexture() {
+  const W = 256, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = rng(91);
+  const gr = g.createLinearGradient(0, 0, 0, H);   // v = 0 a dalt (cable) → 1 a la vora
+  gr.addColorStop(0, '#8fb39e'); gr.addColorStop(0.55, '#7fa58f'); gr.addColorStop(0.86, '#5e8a73'); gr.addColorStop(1, '#4e7763');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 26; k++) {   // degoteigs
+    const x = r() * W, len = H * (0.15 + r() * 0.35), w = 3 + r() * 7;
+    const d = g.createLinearGradient(0, H - len, 0, H); d.addColorStop(0, 'rgba(60,100,80,0)'); d.addColorStop(1, 'rgba(55,95,75,0.55)');
+    g.fillStyle = d; g.beginPath(); g.ellipse(x, H - len / 2, w, len / 2, 0, 0, 6.283); g.fill();
+  }
+  for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${r() > 0.5 ? '230,245,235' : '40,70,55'},${r() * 0.10})`; g.fillRect(r() * W, r() * H, 2, 2); }
+  /* la vora: fang cru terracota sense esmaltar */
+  g.fillStyle = '#b8643f'; g.fillRect(0, H - 9, W, 9);
+  for (let x = 0; x < W; x += 2) { g.fillStyle = '#b8643f'; g.fillRect(x, H - 9 - r() * 6, 2, 6); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+/* perfil del penjant de ceràmica fet a mà: campana irregular */
+function ceramicShade(outer) {
+  const pts = [], n = 14;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, rr = (0.022 + 0.13 * Math.pow(t, 0.75) + 0.012 * Math.sin(t * 9)) * (outer ? 1 : 0.92), y = 0.24 * (1 - t) - (outer ? 0 : 0.006);
+    pts.push(new THREE.Vector2(Math.max(0.012, rr), y));
+  }
+  if (outer) pts.reverse();          // ordre de baix a dalt → normals cap enfora; l'interior queda mirant cap endins
+  const g = new THREE.LatheGeometry(pts, 36);
+  /* irregularitat de torn manual: ondulació suau i una mica d'inclinació */
+  const p = g.attributes.position, r = rng(outer ? 5 : 6);
+  const ph = [r() * 6.28, r() * 6.28];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + 0.035 * Math.sin(3 * a + ph[0]) * (1 - y / 0.24) + 0.02 * Math.sin(5 * a + ph[1] + y * 20);
+    p.setXYZ(i, x * k, y + 0.008 * Math.sin(a + ph[1]) * (1 - y / 0.24), z * k);
+  }
+  g.computeVertexNormals(); return g;
+}
+function buildLightFixtures() {
+  LIGHT_BAKE.length = 0; LIGHT_EMIS.clear();
+  const T = (a, b, c) => new THREE.Matrix4().makeTranslation(a, b, c);
+  for (const sw of LIGHT_SW) {
+    const lv = sw.lv, Z = FZ[lv], S = G[lv].bags.main, E = new Bag(); LIGHT_EMIS.set(sw.id, { bag: E, lv, meshes: [] });
+    const zcAt = (x, y) => sw.zc === 'bany1' ? Z + (LV[0].bany1_ceiling_z || 2.25) : (sw.dbl ? CZ[1] : CZ[lv]);
+    const add = (o) => LIGHT_BAKE.push(Object.assign({ sw: sw.id, lv }, o));
+    for (const pt of (sw.pts || [])) {
+      const [x, y] = pt, zc = zcAt(x, y);
+      switch (sw.type) {
+        case 'sostre': {      // plafó superficial opal
+          S.geo('lacq', new THREE.CylinderGeometry(0.16, 0.16, 0.045, 32), T(x, zc - 0.0225, y));
+          E.geo('lamp', new THREE.CylinderGeometry(0.15, 0.15, 0.006, 32), T(x, zc - 0.048, y));
+          add({ kind: 'point', pos: [x, zc - 0.10, y], power: 20, r: 0.12 }); break; }
+        case 'encastat': {    // downlight encastat
+          S.geo('lacq', new THREE.CylinderGeometry(0.055, 0.055, 0.006, 24), T(x, zc - 0.003, y));
+          E.geo('lamp', new THREE.CylinderGeometry(0.04, 0.04, 0.004, 24), T(x, zc - 0.008, y));
+          add({ kind: 'spot', pos: [x, zc - 0.02, y], dir: [0, -1, 0], power: 10, angle: 100, r: 0.03 }); break; }
+        case 'sotagrao': {    // encastat sota la xapa del graó (il·lumina el replà)
+          const st = LV[0].stairs[0], zt = Z + pt[2] * st.rise_total / st.risers - 0.012;
+          E.geo('lamp', new THREE.CylinderGeometry(0.035, 0.035, 0.004, 20), T(x, zt - 0.004, y + 0.12));
+          add({ kind: 'spot', pos: [x, zt - 0.02, y + 0.12], dir: [0, -1, 0], power: 4, angle: 110, r: 0.02 }); break; }
+        case 'penjant': {
+          const zd = sw.dbl ? Z + 2.0 : Z + (sw.zd || 2.2), rs = sw.small ? 0.13 : 0.24;
+          S.geo('metal', new THREE.CylinderGeometry(0.003, 0.003, zc - zd, 5), T(x, (zc + zd) / 2, y));
+          S.geo('metal', new THREE.CylinderGeometry(0.05, rs, sw.small ? 0.10 : 0.04, 28), T(x, zd, y));
+          E.geo('lamp', new THREE.CylinderGeometry(rs - 0.005, rs - 0.005, 0.012, 28), T(x, zd - (sw.small ? 0.05 : 0.024), y));
+          add({ kind: 'spot', pos: [x, zd - 0.07, y], dir: [0, -1, 0], power: sw.small ? 14 : 30, angle: 150, r: 0.06 }); break; }
+        case 'ceramica': {    // penjant de ceràmica fet a mà sobre l'illa
+          const zd = Z + 1.68, h = 0.24;
+          S.geo('cable', new THREE.CylinderGeometry(0.0045, 0.0045, zc - (zd + h), 6), T(x, (zc + zd + h) / 2, y));
+          S.geo('lacq', new THREE.CylinderGeometry(0.045, 0.045, 0.014, 18), T(x, zc - 0.007, y));
+          S.geo('glaze', ceramicShade(true), T(x, zd, y));
+          E.geo('claylamp', ceramicShade(false), T(x, zd, y));      // interior de fang cru (cara cap endins)
+          E.geo('lamp', new THREE.SphereGeometry(0.03, 12, 8), T(x, zd + 0.07, y));
+          add({ kind: 'point', pos: [x, zd + 0.06, y], power: 20, r: 0.03 }); break; }
+        case 'ventilador': {
+          const zd = zc - 0.42;
+          S.geo('metal', new THREE.CylinderGeometry(0.06, 0.06, 0.03, 20), T(x, zc - 0.015, y));
+          S.geo('metal', new THREE.CylinderGeometry(0.012, 0.012, zc - zd - 0.08, 8), T(x, (zc + zd) / 2 + 0.03, y));
+          S.geo('fanbody', new THREE.CylinderGeometry(0.11, 0.13, 0.10, 28), T(x, zd + 0.02, y));
+          for (let k = 0; k < 3; k++) {
+            const a = k * Math.PI * 2 / 3;
+            const blade = new THREE.BoxGeometry(0.56, 0.012, 0.13); blade.translate(0.40, 0, 0); blade.rotateX(0.10); blade.rotateY(a);
+            S.geo('pine', blade, T(x, zd + 0.01, y));
+            const arm = new THREE.BoxGeometry(0.16, 0.012, 0.035); arm.translate(0.16, 0, 0); arm.rotateY(a);
+            S.geo('metal', arm, T(x, zd + 0.005, y));
+          }
+          E.geo('lamp', new THREE.SphereGeometry(0.09, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), T(x, zd - 0.03, y));
+          add({ kind: 'point', pos: [x, zd - 0.12, y], power: 22, r: 0.08 }); break; }
+        case 'aplic': {       // aplic de ceràmica: mitja copa oberta amunt i avall
+          const [, , h, nrm] = pt, z = Z + h, ang = { 'y+': 0, 'x+': Math.PI / 2, 'y-': Math.PI, 'x-': -Math.PI / 2 }[nrm];
+          const M = new THREE.Matrix4().makeRotationY(ang).premultiply(T(x, z, y));
+          const shell = new THREE.CylinderGeometry(0.085, 0.085, 0.24, 24, 1, true, -Math.PI / 2, Math.PI); shell.translate(0, 0, 0.012);
+          S.geo('ceramic', shell, M); S.geo('ceramic', new THREE.BoxGeometry(0.11, 0.16, 0.014).translate(0, 0, 0.007), M);
+          const inner = new THREE.CylinderGeometry(0.078, 0.078, 0.235, 24, 1, true, -Math.PI / 2, Math.PI); inner.translate(0, 0, 0.012); E.geo('lamp', inner, M);
+          const n = NRM[nrm]; add({ kind: 'point', pos: [x + n[0] * 0.07, z, y + n[1] * 0.07], power: 10, r: 0.05 }); break; }
+        case 'esglao': {      // llum de graó encastada a la paret, 30 cm sobre la petja
+          const st = LV[1].stairs[0], h1 = st.rise_total / st.risers; let k = 1;
+          for (const [kk, poly] of Object.entries(st.step_polys)) if (pointInPoly(9.9, y, poly)) k = +kk;
+          const z = Z + k * h1 + 0.30;
+          S.geo('lacq', new THREE.BoxGeometry(0.004, 0.07, 0.13), T(x - 0.034, z, y));
+          E.geo('lamp', new THREE.BoxGeometry(0.004, 0.035, 0.10), T(x - 0.037, z - 0.005, y));
+          add({ kind: 'spot', pos: [x - 0.05, z - 0.01, y], dir: [-0.6, -0.8, 0], power: 2, angle: 120, r: 0.02 }); break; }
+        case 'carril': break;
+        case 'brac': {        // llum de braç: placa a la paret, braç articulat i pantalla
+          const [xw, yw, h, xs, ys] = pt, zw = Z + h, zs = Z + h + 0.12;
+          S.geo('metal', new THREE.BoxGeometry(0.08, 0.12, 0.02), T(xw, zw, yw + 0.01));
+          const a = new THREE.Vector3(xw, zw, yw + 0.02), b = new THREE.Vector3(xs, zs + 0.18, ys), L = a.distanceTo(b);
+          const arm = new THREE.CylinderGeometry(0.006, 0.006, L, 6); arm.translate(0, L / 2, 0);
+          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+          S.geo('metal', arm, new THREE.Matrix4().compose(a, q, new THREE.Vector3(1, 1, 1)));
+          S.geo('greygreen', new THREE.CylinderGeometry(0.05, 0.16, 0.18, 28, 1, true), T(xs, zs + 0.09, ys));
+          E.geo('lamp', new THREE.CylinderGeometry(0.15, 0.15, 0.006, 28), T(xs, zs + 0.01, ys));
+          add({ kind: 'spot', pos: [xs, zs + 0.06, ys], dir: [0, -1, 0], power: 18, angle: 120, r: 0.05 }); break; }
+        case 'clip': {        // focus de pinça al costat del mirall
+          const [, , h, nrm] = pt, z = Z + h, n = NRM[nrm];
+          const g = new THREE.CylinderGeometry(0.03, 0.03, 0.09, 16); g.rotateZ(Math.PI / 2);
+          S.geo('chrome', g, T(x + n[0] * 0.05, z, y + n[1] * 0.05));
+          const f = new THREE.CylinderGeometry(0.025, 0.025, 0.004, 16); f.rotateZ(Math.PI / 2); E.geo('lamp', f, T(x + n[0] * 0.097, z, y + n[1] * 0.097));
+          add({ kind: 'spot', pos: [x + n[0] * 0.11, z, y + n[1] * 0.11], dir: [n[0] * 0.8, -0.6, n[1] * 0.8], power: 6, angle: 70, r: 0.02 }); break; }
+        case 'exterior': {    // aplic baix IP54
+          const [, , h, nrm] = pt, z = Z + h, n = NRM[nrm], sx = n[0] ? 0.05 : 0.16, sy = n[1] ? 0.05 : 0.16;
+          S.geo('metal', new THREE.BoxGeometry(sx, 0.08, sy), T(x + n[0] * 0.025, z, y + n[1] * 0.025));
+          E.geo('lamp', new THREE.BoxGeometry(n[0] ? 0.004 : 0.12, 0.02, n[1] ? 0.004 : 0.12), T(x + n[0] * 0.052, z - 0.02, y + n[1] * 0.052));
+          add({ kind: 'spot', pos: [x + n[0] * 0.07, z - 0.02, y + n[1] * 0.07], dir: [n[0] * 0.5, -0.85, n[1] * 0.5], power: 4, angle: 140, r: 0.02 }); break; }
+        case 'tauleta': {     // penjant de ceràmica tacada a cada costat del llit
+          const zd = Z + 1.45, half = r => new THREE.SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+          S.geo('metal', new THREE.CylinderGeometry(0.003, 0.003, zc - zd, 5), T(x, (zc + zd) / 2, y));
+          S.geo('ceramic', new THREE.CylinderGeometry(0.035, 0.035, 0.012, 14), T(x, zc - 0.006, y));
+          const d = half(0.17); d.rotateX(Math.PI); S.geo('speckle', d, T(x, zd + 0.17, y));
+          const inn = half(0.16); inn.rotateX(Math.PI); E.geo('lamp', inn, T(x, zd + 0.165, y));
+          add({ kind: 'spot', pos: [x, zd + 0.08, y], dir: [0, -1, 0], power: 9, angle: 160, r: 0.04 }); break; }
       }
-      const dome = new THREE.SphereGeometry(0.09, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-      bag.geo('lamp', dome, T(x, zd - 0.03, y));
-      bagToMeshes(bag, G[lv].group, { cast: false, static: true }).forEach(m => G[lv].dyn.push(m));
-      const pl = new THREE.PointLight(0xffc98a, 0, 6.5, 1.6); pl.position.set(x, zd - 0.25, -y); pl.visible = false;
-      G[lv].group.add(pl); LAMPS.push({ lv, light: pl });
-      continue;
     }
-    const zd = kind === 'dbl' ? 2.0 : zc - 0.5;
-    bag.geo('metal', new THREE.CylinderGeometry(0.003, 0.003, zc - zd, 5), new THREE.Matrix4().makeTranslation(x, (zc + zd) / 2, y));
-    bag.geo('metal', new THREE.CylinderGeometry(0.05, 0.24, 0.04, 28), new THREE.Matrix4().makeTranslation(x, zd, y));
-    bag.geo('lamp', new THREE.CylinderGeometry(0.235, 0.235, 0.012, 28), new THREE.Matrix4().makeTranslation(x, zd - 0.024, y));
-    bagToMeshes(bag, G[lv].group, { cast: false, static: true }).forEach(m => G[lv].dyn.push(m));
-    const pl = new THREE.PointLight(0xffc98a, 0, 7.5, 1.6); pl.position.set(x, zd - 0.2, -y); pl.visible = false;
-    G[lv].group.add(pl); LAMPS.push({ lv, light: pl });
+    if (sw.type === 'carril') {   // carril amb focus orientables cap a la prestatgeria
+      const [x0, x1, yt] = sw.track, zc = CZ[lv];
+      S.geo('metal', new THREE.BoxGeometry(x1 - x0, 0.03, 0.035), T((x0 + x1) / 2, zc - 0.015, yt));
+      for (const [x, y] of sw.pts) {
+        const g = new THREE.CylinderGeometry(0.032, 0.032, 0.11, 16); g.rotateX(-0.8);
+        S.geo('metal', g, T(x, zc - 0.085, y + 0.03));
+        const f = new THREE.CylinderGeometry(0.027, 0.027, 0.004, 16); f.rotateX(-0.8); E.geo('lamp', f, T(x, zc - 0.125, y + 0.07));
+        add({ kind: 'spot', pos: [x, zc - 0.13, y + 0.08], dir: [0, -0.7, 0.7], power: 6, angle: 45, r: 0.02 });
+      }
+    }
+    if (sw.type === 'led') {      // tira LED sota els armaris alts (A21 «led encastat»)
+      const [x0, x1, y, z] = sw.seg;
+      E.geo('lamp', new THREE.BoxGeometry(x1 - x0, 0.006, 0.014), T((x0 + x1) / 2, Z + z - 0.003, y - 0.02));
+      add({ kind: 'area', pos: [(x0 + x1) / 2, Z + z - 0.012, y - 0.02], dir: [0, -1, 0], size: [x1 - x0, 0.02], power: 22 });
+    }
   }
-  /* aplics de ceràmica: mitja copa oberta amunt i avall, amb placa a la paret */
-  for (const [lv, x, y, h, nrm] of SCONCES) {
-    const z = FZ[lv] + h, bag = new Bag();
-    const ang = { 'y+': 0, 'x+': Math.PI / 2, 'y-': Math.PI, 'x-': -Math.PI / 2 }[nrm];
-    const M = new THREE.Matrix4().makeRotationY(ang).premultiply(new THREE.Matrix4().makeTranslation(x, z, y));
-    const g = (geo, key) => bag.geo(key, geo, M);
-    const shell = new THREE.CylinderGeometry(0.085, 0.085, 0.24, 24, 1, true, -Math.PI / 2, Math.PI); shell.translate(0, 0, 0.012);
-    g(shell, 'ceramic');
-    const inner = new THREE.CylinderGeometry(0.078, 0.078, 0.235, 24, 1, true, -Math.PI / 2, Math.PI); inner.translate(0, 0, 0.012);
-    g(inner, 'lamp');
-    g(new THREE.BoxGeometry(0.11, 0.16, 0.014).translate(0, 0, 0.007), 'ceramic');
-    bagToMeshes(bag, G[lv].group, { cast: false, static: true }).forEach(m => G[lv].dyn.push(m));
-    const off = { 'y+': [0, 0.16], 'y-': [0, -0.16], 'x+': [0.16, 0], 'x-': [-0.16, 0] }[nrm];
-    const pl = new THREE.PointLight(0xffc387, 0, 5.0, 1.7); pl.position.set(x + off[0], z, -(y + off[1])); pl.visible = false;
-    G[lv].group.add(pl); LAMPS.push({ lv, light: pl });
+}
+/* parts que brillen: una malla (i un material) per interruptor, per poder-les encendre per separat */
+function buildLightEmissive() {
+  for (const [id, e] of LIGHT_EMIS) {
+    const meshes = bagToMeshes(e.bag, G[e.lv].group, { cast: false, static: true });
+    for (const m of meshes) {
+      m.material = m.material.clone(); m.userData.mat = m.material; m.userData.sw = id;
+      G[e.lv].dyn.push(m); e.meshes.push(m);
+    }
   }
+  buildHalos();
+}
+/* halo suau al voltant de cada punt de llum encès (Nit): sprite additiu, no entra a la llum cuita */
+const HALOS = [];
+function haloTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,214,160,0.85)'); gr.addColorStop(0.18, 'rgba(255,190,120,0.38)'); gr.addColorStop(0.5, 'rgba(255,170,95,0.08)'); gr.addColorStop(1, 'rgba(255,160,90,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildHalos() {
+  for (const h of HALOS) h.parent && h.parent.remove(h); HALOS.length = 0;
+  const mat = new THREE.SpriteMaterial({ map: haloTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0.55 });
+  for (const L of LIGHT_BAKE) {
+    if (!L.pos || L.kind === 'area') continue;
+    const sp = new THREE.Sprite(mat); const k = 0.22 + 0.035 * Math.sqrt(L.power || 10);
+    sp.scale.set(k, k, 1); sp.position.set(L.pos[0], L.pos[1], -L.pos[2]); sp.userData = { sw: L.sw, isHalo: true, noLM: true }; sp.visible = false; sp.raycast = () => {};
+    G[L.lv].group.add(sp); HALOS.push(sp);
+  }
+}
+/* estat dels llums (Nit): quins interruptors estan encesos */
+const LIGHTS_KEY = 'sh30.llums.v1';
+const LIGHT_ON = {};
+function lightsInit() {
+  let saved = null; try { saved = JSON.parse(store.get(LIGHTS_KEY) || 'null'); } catch (e) { saved = null; }
+  for (const sw of LIGHT_SW) LIGHT_ON[sw.id] = saved && saved[sw.id] != null ? !!saved[sw.id] : !/^(terrassa|passarela)/.test(sw.id);
+  LIGHT_ON.llum_peu = saved && saved.llum_peu != null ? !!saved.llum_peu : true;
+}
+
+function buildLamps() {
+  buildLightEmissive();
   buildPainting(); buildMasterBedroom();
 }
 
@@ -3954,18 +4235,6 @@ function buildMasterBedroom() {
   lb('paper', bc - pw / 2 + 0.035, bc + pw / 2 - 0.035, yW - 0.043, yW - 0.04, pz - ph / 2 + 0.035, pz + ph / 2 - 0.035);
   const img = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.24, ph - 0.24), new THREE.MeshStandardMaterial({ map: seascapeTexture(), roughness: 0.8 }));
   img.position.set(bc, pz, -(yW - 0.0445)); img.receiveShadow = true; G[lv].group.add(img); G[lv].dyn.push(img);
-  /* llums de ceràmica tacada: aplic semiesfèric a l'esquerra i penjant a la dreta */
-  const half = r => new THREE.SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
-  { const x = 13.80, z = Z + 1.30; const d = half(0.13); d.rotateX(Math.PI); bag.geo('speckle', d, T(x, z + 0.06, yW - 0.16));
-    bag.geo('metal', new THREE.CylinderGeometry(0.006, 0.006, 0.15, 6).rotateX(Math.PI / 2), T(x, z + 0.06, yW - 0.08));
-    bag.geo('metal', new THREE.CylinderGeometry(0.04, 0.04, 0.012, 16).rotateX(Math.PI / 2), T(x, z + 0.06, yW - 0.006));
-    const inn = half(0.12); inn.rotateX(Math.PI); bag.geo('lamp', inn, T(x, z + 0.055, yW - 0.16));
-    const pl = new THREE.PointLight(0xffb978, 0, 4.0, 1.8); pl.position.set(x, z - 0.05, -(yW - 0.16)); pl.visible = false; G[lv].group.add(pl); LAMPS.push({ lv, light: pl }); }
-  { const x = 16.10, y = 3.80, zc = CZ[lv], zd = Z + 1.45; bag.geo('metal', new THREE.CylinderGeometry(0.003, 0.003, zc - zd, 5), T(x, (zc + zd) / 2, y));
-    bag.geo('ceramic', new THREE.CylinderGeometry(0.035, 0.035, 0.012, 14), T(x, zc - 0.006, y));
-    const d = half(0.17); d.rotateX(Math.PI); bag.geo('speckle', d, T(x, zd + 0.17, y));
-    const inn = half(0.16); inn.rotateX(Math.PI); bag.geo('lamp', inn, T(x, zd + 0.165, y));
-    const pl = new THREE.PointLight(0xffb978, 0, 4.5, 1.8); pl.position.set(x, zd - 0.05, -y); pl.visible = false; G[lv].group.add(pl); LAMPS.push({ lv, light: pl }); }
   /* decoració de les tauletes: llibres, tassa i gerro (esquerra); llibre i potus (dreta) */
   const nsTop = Z + 0.52;
   { const x = 13.80, y = 3.90; lb('paper', x - 0.12, x + 0.06, y - 0.10, y + 0.06, nsTop, nsTop + 0.025); lb('pine', x - 0.11, x + 0.05, y - 0.09, y + 0.05, nsTop + 0.025, nsTop + 0.045);
@@ -4022,7 +4291,10 @@ function buildPainting() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.set(xc, zc, -(P.yWall - 0.045)); m.receiveShadow = true; G[P.lv].group.add(m); G[P.lv].dyn.push(m);
   /* bastidor fosc i ombra de gruix */
-  { const bg = new Bag(); bg.box('metal', P.x[0] - 0.015, P.x[1] + 0.015, FZ[P.lv] + P.z[0] - 0.015, FZ[P.lv] + P.z[1] + 0.015, P.yWall - 0.044, P.yWall - 0.002); bagToMeshes(bg, G[P.lv].group, { cast: true, static: true }).forEach(m => G[P.lv].dyn.push(m)); }
+  /* només el marc (4 llistons): amb la mitgera tallada a la maqueta no s'ha de veure una llosa fosca pel darrere */
+  { const bg = new Bag(), x0 = P.x[0] - 0.015, x1 = P.x[1] + 0.015, z0 = FZ[P.lv] + P.z[0] - 0.015, z1 = FZ[P.lv] + P.z[1] + 0.015, y0 = P.yWall - 0.044, y1 = P.yWall - 0.002;
+    bg.box('metal', x0, x1, z0, z0 + 0.015, y0, y1); bg.box('metal', x0, x1, z1 - 0.015, z1, y0, y1);
+    bg.box('metal', x0, x0 + 0.015, z0, z1, y0, y1); bg.box('metal', x1 - 0.015, x1, z0, z1, y0, y1); bagToMeshes(bg, G[P.lv].group, { cast: true, static: true }).forEach(m => G[P.lv].dyn.push(m)); }
 }
 
 /* ---------- construcció global ---------- */
@@ -4030,8 +4302,8 @@ function buildWorld() {
   initGroups();
   buildRooms(); buildSlabs(); buildCurvedVoid(); buildParty();
   for (let i = 0; i < NL; i++) { buildFacades(i); buildWalls(i); }
-  buildCatwalk(); buildAttic(); buildBlinds(); buildBathrooms(); buildStairs(); buildRailings(); buildRoof(); buildExterior();
-  buildFixedElements(); buildDecor();
+  buildCatwalk(); buildAttic(); buildBlinds(); buildBathrooms(); buildStairs(); buildRailings(); buildRoof(); buildExterior(); buildContext();
+  buildFixedElements(); buildDecor(); buildLightFixtures();
   /* terra gran per a la col·lisió/peus */
   addSolid(rectPoly(-80, 100, -60, 70), -2, -0.15, true, false, { tag: 'ground' });
   /* bolcat de bags a malles */
@@ -4434,9 +4706,9 @@ function bSink(b, w, d, h, o = {}) {
   b.cyl(0.012, 0.012, 0.12, 0, 0.98, -d / 2 + 0.06, P.steel, 8); b.box(0.014, 0.014, 0.10, 0, 1.03, -d / 2 + 0.11, P.steel);
   if (o.pedestal) {
     b.cyl(0.07, 0.09, 0.78, 0, 0.39, -d / 2 + 0.13, P.ceramic, 14);
-    b.cyl(0.36, 0.36, 0.014, 0, 1.62, -d / 2 - 0.05, '#aebfca', 36, [Math.PI / 2, 0, 0], 'mirror');      // mirall rodó
-    b.cyl(0.372, 0.372, 0.010, 0, 1.62, -d / 2 - 0.055, '#f1eee8', 36, [Math.PI / 2, 0, 0]);
-    b.sph(0.065, -0.52, 1.72, -d / 2 - 0.05, '#efece6');                                                      // aplic globus
+    b.cyl(0.475, 0.475, 0.014, 0, 1.68, -d / 2 - 0.05, '#aebfca', 48, [Math.PI / 2, 0, 0], 'mirror');      // mirall rodó Ø0.95 (A18)
+    b.cyl(0.487, 0.487, 0.010, 0, 1.68, -d / 2 - 0.055, '#f1eee8', 48, [Math.PI / 2, 0, 0]);
+
   } else { b.box(0.07, 0.10, 0.12, 0, 0.74, -d / 2 + 0.09, P.ceramic); }
 }
 const bSinkPed = (b, w, d, h) => bSink(b, w, d, h, { pedestal: true });
@@ -4532,6 +4804,8 @@ function buildFixedElements() {
     const cen = centroidOf(i, (rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2);
     const f = autoFace(rect, cen, !!spec.depthLong);
     if (i === 0 && el.type === 'sink') f.rot = 0;          // lavabo contra la paret oest del Bany 1
+    if (i === 1 && el.type === 'sink_pedestal') { f.rot = 180; f.w = rect[3] - rect[2]; f.d = rect[1] - rect[0]; }   // A18: d'esquena a la paret de l'escala (x 6.48)
+    if (i === 0 && el.type === 'wc') { f.rot = 0; f.w = rect[3] - rect[2]; f.d = rect[1] - rect[0]; }                // A17: d'esquena a la paret del garatge, sota el polsador
     let z0 = FZ[i], h = el.h != null ? el.h : (spec.h || 1.0);
     if (spec.raised) { z0 = FZ[i] + el.h_from; h = el.h_to - el.h_from; }
     const parts = new Parts(); spec.build(parts, f.w, f.d, h, { rot: f.rot });
@@ -4684,7 +4958,7 @@ function validItem(o) {
     [o.x, o.y, o.rot, o.w, o.d].every(Number.isFinite) && o.w > 0.05 && o.d > 0.05 && o.w < 12 && o.d < 12;
 }
 function loadItems(arr) { clearItems(); for (const o of arr) if (validItem(o)) addItem({ id: o.id && !ITEMS.has(o.id) ? String(o.id) : undefined, type: o.type, lv: o.lv, x: o.x, y: o.y, rot: o.rot, w: o.w, d: o.d }); }
-function serializeItems() { return { version: 1, app: 'sant-honorat-30', items: [...ITEMS.values()].map(i => ({ id: i.d.id, type: i.d.type, lv: i.d.lv, x: +i.d.x.toFixed(3), y: +i.d.y.toFixed(3), rot: i.d.rot, w: i.d.w, d: i.d.d })) }; }
+function serializeItems() { return { version: 1, app: 'sant-honorat', items: [...ITEMS.values()].map(i => ({ id: i.d.id, type: i.d.type, lv: i.d.lv, x: +i.d.x.toFixed(3), y: +i.d.y.toFixed(3), rot: i.d.rot, w: i.d.w, d: i.d.d })) }; }
 let saveTimer = 0;
 function saveItemsSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set(STORE_KEY, JSON.stringify(serializeItems())), 250); }
 function initItems() {
@@ -4762,7 +5036,7 @@ function sunVector(sp, patioAz, yRight) {
    APLICACIÓ
    ===================================================================== */
 const S = {
-  mode: 'orbit', levelMax: 3, roof: true, labels: true, ghost: true, cut: true, cutSide: -1, edit: false, lamps: false,
+  mode: 'orbit', levelMax: 3, roof: true, labels: false, ghost: true, cut: true, cutSide: -1, edit: false, lamps: false,
   date: null, minutes: 13 * 60, azimuth: DEFAULT_AZ, yRight: true, playing: false, sel: null, activeLevel: 0, sun: null, shadowSize: 4096,
 };
 const W = { x: 8.3, y: 3.0, f: 0, vy: 0, yaw: 0, pitch: 0, camY: EYE_H };
@@ -4881,6 +5155,7 @@ function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.cl
 
 /* ---------- visibilitat de plantes / secció ---------- */
 function applyVisibility() {
+  contextVisibility();
   const cutSide = (S.mode === 'orbit' && S.cut) ? S.cutSide : -1;
   PICK_STRUCT.length = 0;
   const shown = [];
@@ -4893,7 +5168,7 @@ function applyVisibility() {
       else if (ghost || cutMesh) { m.visible = true; m.material = GHOST; }
       else m.visible = false;
     }
-    for (const o of g.dyn) o.visible = show && (!o.userData.isLabel || S.labels);
+    for (const o of g.dyn) o.visible = show && (!o.userData.isLabel || (S.labels && S.mode === 'orbit'));
   }
   for (const l of LAMPS) { l.light.visible = S.lamps && shown[l.lv] && !LM.active; l.light.intensity = 8; }
   for (const sp of SPILLS) sp.visible = S.lamps && shown[sp.userData.lv] && SPILL_MAT.opacity > 0.02;
@@ -4997,7 +5272,7 @@ function setMode(m) {
     for (const l of LABELS) l.sp.position.y = FZ[l.lv] + 2.15;
   } else {
     S.mode = 'orbit'; controls.enabled = !S.dragging; if (document.pointerLockElement) document.exitPointerLock();
-    camera.near = 0.2; camera.updateProjectionMatrix();
+    camera.near = 0.2; camera.fov = WALK_FOV; S.pinch = null; camera.updateProjectionMatrix();
     if (S.orbitSave) { camera.position.copy(S.orbitSave.p); controls.target.copy(S.orbitSave.t); } controls.update();
     camera.rotation.order = 'XYZ'; camera.lookAt(controls.target);
     for (const l of LABELS) l.sp.position.y = FZ[l.lv] + 0.45;
@@ -5006,16 +5281,18 @@ function setMode(m) {
   document.body.dataset.mode = S.mode; showWalkHint();
   applyExposure();
   applyVisibility();
-  lmApplyMode();
+  if (m === 'walk') { LM.snap = true; lmOnWalk(); }
+  lmApplyMode(); presetUI();
 }
 function applyWalkCamera(snap) {
   const tgt = W.f + EYE_H; W.camY = snap ? tgt : W.camY;
   camera.position.set(W.x, W.camY, -W.y); camera.rotation.order = 'YXZ'; camera.rotation.set(W.pitch, W.yaw - Math.PI / 2, 0);
 }
-function teleport(lv, x, y, yaw = 0, f = null) {
+function teleport(lv, x, y, yaw = 0, f = null, pitch = 0) {
   const fl = f != null ? f : FZ[lv]; W.f = fl; W.vy = 0;
-  const [px, py] = findFree(x, y, fl); W.x = px; W.y = py; W.yaw = yaw; W.pitch = 0;
+  const [px, py] = findFree(x, y, fl); W.x = px; W.y = py; W.yaw = yaw; W.pitch = pitch;
   if (S.mode !== 'walk') setMode('walk'); else applyWalkCamera(true);
+  LM.snap = true; LM.probeAcc = 1;
   S.activeLevel = lv; $('selAddLevel').value = String(lv);
 }
 /* moviment amb col·lisió: es prova cada eix amb l'alçada prospectiva dels peus (per poder pujar graons) */
@@ -5038,7 +5315,8 @@ function updateWalk(dt) {
   fwd -= joy.y; str += joy.x;
   if (k.has('ArrowLeft')) W.yaw += 1.9 * dt; if (k.has('ArrowRight')) W.yaw -= 1.9 * dt;
   const l = Math.hypot(fwd, str); if (l > 1) { fwd /= l; str /= l; }
-  const sp = (k.has('ShiftLeft') || k.has('ShiftRight')) ? 3.6 : 1.7;
+  /* joystick a fons (més del 92 %) = caminar ràpid */
+  const sp = (k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92) ? 3.2 : 1.7;
   if (fwd || str) {
     const c = Math.cos(W.yaw), s = Math.sin(W.yaw);
     moveEntity(W, (c * fwd + s * str) * sp * dt, (s * fwd - c * str) * sp * dt);
@@ -5084,6 +5362,7 @@ function selectItem(id) {
     selOutline = makeOutline(it.d); it.group.add(selOutline);
     $('selInfo').textContent = TYPES[it.d.type].label + ' · ' + LEVEL_TXT[it.d.lv];
   } else $('selInfo').textContent = 'Cap element seleccionat';
+  { const sb = $('selBar'); if (sb) sb.classList.toggle('show', !!S.sel && document.body.classList.contains('touch')); }
   document.querySelectorAll('.selOnly').forEach(b => { b.disabled = !S.sel; });
   kick(3);
 }
@@ -5124,12 +5403,14 @@ function showWalkHint() {
     ? (S.edit ? 'Mode edició: arrossega els mobles · joystick per caminar' : 'Joystick per caminar · arrossega per mirar')
     : (S.edit ? 'Mode edició: clic i arrossega per moure mobles · botó dret per mirar · WASD per caminar' : 'Clica a l\'escena per mirar amb el ratolí · Esc per sortir · WASD per caminar');
   h.style.display = S.mode === 'walk' ? 'block' : 'none'; h.classList.remove('fade');
-  clearTimeout(showWalkHint.t); if (S.mode === 'walk') showWalkHint.t = setTimeout(() => h.classList.add('fade'), IS_TOUCH ? 4000 : 7000);
+  clearTimeout(showWalkHint.t); if (S.mode === 'walk' && !(IS_TOUCH && !S.joyUsed)) showWalkHint.t = setTimeout(() => h.classList.add('fade'), IS_TOUCH ? 4000 : 7000);
+  document.body.classList.toggle('joyNew', IS_TOUCH && !S.joyUsed);
 }
 let drag = null;
 function onPointerDown(e) {
   if (e.target !== canvas) return;
-  canvas.setPointerCapture?.(e.pointerId);
+  S.tap = { x: e.clientX, y: e.clientY, t: performance.now() };
+  try { canvas.setPointerCapture?.(e.pointerId); } catch (er) { /* punter ja alliberat */ }
   const touch = e.pointerType === 'touch';
   if (S.edit && (e.button === 0 || touch)) {
     const id = pickItem(e.clientX, e.clientY);
@@ -5137,19 +5418,29 @@ function onPointerDown(e) {
       selectItem(id); const it = ITEMS.get(id);
       const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FZ[it.d.lv]); const hit = new THREE.Vector3();
       setRay(e.clientX, e.clientY); ray.ray.intersectPlane(pl, hit);
-      drag = { kind: 'item', id, plane: pl, ox: it.d.x - hit.x, oy: it.d.y + hit.z, moved: false };
+      drag = { kind: 'item', id, plane: pl, ox: it.d.x - hit.x, oy: it.d.y + hit.z, moved: false, pid: e.pointerId };
       S.dragging = true; controls.enabled = false; e.stopPropagation(); e.preventDefault(); return;
     }
-    drag = { kind: 'empty', sx: e.clientX, sy: e.clientY, look: S.mode === 'walk' && touch };
+    drag = { kind: 'empty', sx: e.clientX, sy: e.clientY, look: S.mode === 'walk' && touch, pid: e.pointerId };
     if (S.mode === 'walk') { drag.lastX = e.clientX; drag.lastY = e.clientY; if (!touch) { /* clic buit: deselecciona en deixar anar */ } }
     return;
   }
   if (S.mode === 'walk') {
-    drag = { kind: 'look', sx: e.clientX, sy: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, btn: e.button };
+    if (drag && drag.kind === 'look' && drag.pid !== e.pointerId) {   // ja hi ha un dit mirant: un segon dit fa pessic (camp de visió)
+      if (touch) S.pinch = { pid: e.pointerId, x: e.clientX, y: e.clientY, d0: Math.max(30, Math.hypot(e.clientX - drag.lastX, e.clientY - drag.lastY)), fov0: camera.fov };
+      return;
+    }
+    drag = { kind: 'look', sx: e.clientX, sy: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, btn: e.button, pid: e.pointerId };
   }
+}
+function pinchFov() {
+  const P = S.pinch, d = Math.max(30, Math.hypot(P.x - drag.lastX, P.y - drag.lastY));
+  camera.fov = clamp(P.fov0 * P.d0 / d, 40, 85); camera.updateProjectionMatrix(); kick(2);
 }
 function onPointerMove(e) {
   if (!drag) return;
+  if (S.pinch && e.pointerId === S.pinch.pid) { S.pinch.x = e.clientX; S.pinch.y = e.clientY; pinchFov(); return; }
+  if (drag.pid != null && e.pointerId !== drag.pid) return;   // un altre dit (p. ex. el del joystick)
   if (drag.kind === 'item') {
     const it = ITEMS.get(drag.id); if (!it) return;
     setRay(e.clientX, e.clientY); const hit = new THREE.Vector3();
@@ -5159,12 +5450,26 @@ function onPointerMove(e) {
   } else if (S.mode === 'walk' && (drag.kind === 'look' || (drag.kind === 'empty' && (drag.look || e.buttons & 2)))) {
     if (document.pointerLockElement === canvas) return;
     const dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY; drag.lastX = e.clientX; drag.lastY = e.clientY;
+    if (S.pinch) { drag.moved = true; pinchFov(); return; }
     if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
     W.yaw -= dx * 0.0042; W.pitch = clamp(W.pitch - dy * 0.0042, -1.45, 1.45);
   }
 }
 function onPointerUp(e) {
+  /* toc curt sense arrossegar: encén/apaga el llum tocat (Nit) */
+  if (S.tap && !S.edit && e.target === canvas && Math.abs(e.clientX - S.tap.x) + Math.abs(e.clientY - S.tap.y) < 6 && performance.now() - S.tap.t < 450) {
+    const locked = !!document.pointerLockElement, r = canvas.getBoundingClientRect();
+    if (lightsPick(locked ? r.left + r.width / 2 : e.clientX, locked ? r.top + r.height / 2 : e.clientY)) { S.tap = null; drag = null; return; }
+    /* doble toc passejant: mirada horitzontal i camp de visió normal */
+    if (S.mode === 'walk' && e.pointerType === 'touch') {
+      const now = performance.now(); if (now - (S.lastTap || 0) < 330) { W.pitch = 0; camera.fov = WALK_FOV; camera.updateProjectionMatrix(); kick(2); S.lastTap = 0; } else S.lastTap = now;
+    }
+  }
+  if (S.pinch && e.pointerId === S.pinch.pid) { S.pinch = null; return; }
+  S.tap = null;
   if (!drag) return;
+  if (drag.pid != null && e.pointerId !== drag.pid) return;
+  S.pinch = null;
   if (drag.kind === 'item') { S.dragging = false; if (S.mode === 'orbit') controls.enabled = true; if (drag.moved) saveItemsSoon(); }
   else if (drag.kind === 'empty') { if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 5) selectItem(null); }
   else if (drag.kind === 'look' && !drag.moved && drag.btn === 0 && e.pointerType !== 'touch' && !S.edit) { try { canvas.requestPointerLock?.(); } catch (er) { /* noop */ } }
@@ -5189,19 +5494,20 @@ function updateHud() {
 }
 function loop() {
   requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = Math.min(clock.getDelta(), 0.1), dt = Math.min(rawDt, 0.05);
   fpsAcc += dt; frames++; if (fpsAcc >= 1) {
     S.fpsVal = frames; $('fps').textContent = frames + ' fps';
     /* si la qualitat alta s'ha triat automàticament i va lenta de manera sostinguda, es passa a la de mòbil */
     S.fpsSecs = (S.fpsSecs || 0) + 1;
     if (S.quality === 'alta' && S.qAuto && post && S.fpsSecs > 4 && _rdBudget > 0) { S.slow = frames < 24 ? (S.slow || 0) + 1 : 0; if (S.slow >= 5) { setQuality('mobil', false); S.qAuto = false; toast('Qualitat gràfica reduïda a «Mòbil» per anar més fluid'); } }
     frames = 0; fpsAcc = 0; }
-  if (S.mode === 'walk') updateWalk(dt);
+  if (S.mode === 'walk') { if (rawDt > 0.05) { updateWalk(rawDt / 2); updateWalk(rawDt / 2); } else updateWalk(rawDt); }   // a pocs fps es camina igual de ràpid
   else {
     controls.update();
     const py = -camera.position.z; const side = py > MID_Y + 1.3 ? 1 : py < MID_Y - 1.3 ? 0 : -1;
     if (side !== S.cutSide) { S.cutSide = side; applyVisibility(); }
   }
+  mirrorsUpdate();
   sky.position.copy(camera.position);
   /* etiquetes: mida segons distància */
   if (S.labels) for (const l of LABELS) { const dist = camera.position.distanceTo(l.sp.position); const k = clamp(dist * (S.mode === 'walk' ? 0.1 : 0.04), S.mode === 'walk' ? 0.45 : 0.8, 3.2); l.sp.scale.set(1.9 * k, 1.9 * k * 112 / 512, 1); l.sp.material.opacity = S.mode === 'walk' ? clamp((dist - 2.2) / 2.5, 0, 0.9) : 1; }
@@ -5214,6 +5520,89 @@ function loop() {
   lmUpdateExposure(dt);
   if (_rdBudget > 0) { _rdBudget--; _rdIdle = 0; rasterRender(dt); }
 }
+/* ---------- miralls: reflex pla real (com THREE.Reflector), només passejant i a prop ----------
+   Per a cada malla de material 'mirror' es busca la cara gran que no toca la paret i s'hi posa al damunt
+   una còpia d'aquesta cara que mostra l'escena vista des de la càmera reflectida. */
+const MIRRORS = []; let _mirBusy = false, _mirScan = 0;
+const _mP = new THREE.Plane(), _mN = new THREE.Vector3(), _mW = new THREE.Vector3(), _mC = new THREE.Vector3(), _mR = new THREE.Matrix4(),
+  _mL = new THREE.Vector3(), _mV = new THREE.Vector3(), _mT = new THREE.Vector3(), _mQ = new THREE.Vector4(), _mCP = new THREE.Vector4(), _mCam = new THREE.PerspectiveCamera();
+function mirrorMaterial(rt) {
+  return new THREE.ShaderMaterial({
+    name: 'mirrorRefl', uniforms: { tDiffuse: { value: rt.texture }, textureMatrix: { value: new THREE.Matrix4() }, tint: { value: new THREE.Color(0.86, 0.9, 0.9) } },
+    vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv;\nvoid main(){ vUv = textureMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 tint; uniform sampler2D tDiffuse; varying vec4 vUv;\n#include <common>\nvoid main(){ vec4 b = texture2DProj(tDiffuse, vUv); gl_FragColor = vec4(b.rgb * tint, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
+  });
+}
+function mirrorFaces(m) {
+  const g = m.geometry, pa = g.attributes.position, ix = g.index, nT = ix ? ix.count / 3 : pa.count / 3, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), E = new THREE.Vector3();
+  const faces = new Map();
+  for (let t = 0; t < nT; t++) {
+    const i0 = ix ? ix.getX(3 * t) : 3 * t, i1 = ix ? ix.getX(3 * t + 1) : 3 * t + 1, i2 = ix ? ix.getX(3 * t + 2) : 3 * t + 2;
+    A.fromBufferAttribute(pa, i0); B.fromBufferAttribute(pa, i1); C.fromBufferAttribute(pa, i2);
+    N.subVectors(C, B).cross(E.subVectors(A, B)); const ar = N.length() / 2; if (ar < 1e-7) continue; N.normalize();
+    const d = N.dot(A), key = [N.x, N.y, N.z].map(v => Math.round(v * 50)).join(',') + '|' + Math.round(d * 400);
+    let f = faces.get(key); if (!f) faces.set(key, f = { n: N.clone(), area: 0, tri: [], c: new THREE.Vector3() });
+    f.area += ar; f.tri.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z); f.c.addScaledVector(A.clone().add(B).add(C), ar / 3);
+  }
+  return [...faces.values()].filter(f => f.area > 0.06).map(f => (f.c.divideScalar(f.area), f));
+}
+function mirrorsScan() {
+  for (let i = MIRRORS.length - 1; i >= 0; i--) { let p = MIRRORS[i]; while (p.parent) p = p.parent; if (p !== scene) { MIRRORS[i].userData.rt.dispose(); MIRRORS[i].material.dispose(); MIRRORS[i].geometry.dispose(); MIRRORS.splice(i, 1); } }
+  const cand = []; scene.traverse(o => { if (o.isMesh && o.userData.key === 'mirror' && !o.userData.mirDone) cand.push(o); });
+  if (!cand.length) return;
+  scene.updateMatrixWorld(true);
+  const solids = []; scene.traverse(o => { if (o.isMesh && o.visible !== false && !o.userData.isMirrorRefl && !o.isSprite) solids.push(o); });
+  const rc = new THREE.Raycaster();
+  for (const m of cand) {
+    m.userData.mirDone = true;
+    for (const f of mirrorFaces(m)) {
+      /* la cara de darrere toca la paret (o el moble): un raig curt en la direcció de la normal hi xoca */
+      const c = f.c.clone().applyMatrix4(m.matrixWorld), n = f.n.clone().transformDirection(m.matrixWorld);
+      rc.set(c.clone().addScaledVector(n, 0.002), n); rc.far = 0.06;
+      if (rc.intersectObjects(solids, false).some(h => h.object !== m)) continue;
+      { const q = c.clone().addScaledVector(n, 0.04), qy = -q.z;   // just davant de la cara: si és dins d'una paret, és la cara de darrere
+        if (SOL.some(o => o.block && o.tag !== 'step' && q.y > o.z0 && q.y < o.z1 && q.x > o.x0 && q.x < o.x1 && qy > o.y0 && qy < o.y1 && (o.rect || circlePoly(q.x, qy, 0.005, o.poly)))) continue; }
+      const geo = new THREE.BufferGeometry(); const P = new Float32Array(f.tri);
+      for (let i = 0; i < P.length; i += 3) { P[i] += f.n.x * 0.0015; P[i + 1] += f.n.y * 0.0015; P[i + 2] += f.n.z * 0.0015; }
+      geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.computeBoundingSphere();
+      const rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 0 });
+      const r = new THREE.Mesh(geo, mirrorMaterial(rt)); r.userData = { isMirrorRefl: true, noLM: true, rt, n: f.n.clone(), c: f.c.clone() };
+      r.visible = false; r.renderOrder = 1; r.onBeforeRender = mirrorBeforeRender; m.add(r); MIRRORS.push(r);
+    }
+  }
+}
+function mirrorBeforeRender(rd, sc, cam) {
+  if (_mirBusy) return; const u = this.userData;
+  _mW.copy(u.c).applyMatrix4(this.matrixWorld); _mN.copy(u.n).transformDirection(this.matrixWorld);
+  _mC.setFromMatrixPosition(cam.matrixWorld); _mV.subVectors(_mW, _mC); if (_mV.dot(_mN) > 0) return;
+  _mV.reflect(_mN).negate().add(_mW);
+  _mR.extractRotation(cam.matrixWorld); _mL.set(0, 0, -1).applyMatrix4(_mR).add(_mC);
+  _mT.subVectors(_mW, _mL).reflect(_mN).negate().add(_mW);
+  const vc = _mCam; vc.position.copy(_mV); vc.up.set(0, 1, 0).applyMatrix4(_mR).reflect(_mN); vc.lookAt(_mT);
+  vc.far = cam.far; vc.near = cam.near; vc.updateMatrixWorld(); vc.projectionMatrix.copy(cam.projectionMatrix);
+  const tm = this.material.uniforms.textureMatrix.value;
+  tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); tm.multiply(vc.projectionMatrix); tm.multiply(vc.matrixWorldInverse); tm.multiply(this.matrixWorld);
+  _mP.setFromNormalAndCoplanarPoint(_mN, _mW); _mP.applyMatrix4(vc.matrixWorldInverse);
+  _mCP.set(_mP.normal.x, _mP.normal.y, _mP.normal.z, _mP.constant); const pm = vc.projectionMatrix.elements;
+  _mQ.set((Math.sign(_mCP.x) + pm[8]) / pm[0], (Math.sign(_mCP.y) + pm[9]) / pm[5], -1, (1 + pm[10]) / pm[14]);
+  _mCP.multiplyScalar(2 / _mCP.dot(_mQ)); pm[2] = _mCP.x; pm[6] = _mCP.y; pm[10] = _mCP.z + 1; pm[14] = _mCP.w;
+  _mirBusy = true; this.visible = false;
+  const rt0 = rd.getRenderTarget(), sh0 = rd.shadowMap.autoUpdate, vp = new THREE.Vector4(); rd.getViewport(vp);
+  rd.shadowMap.autoUpdate = false; rd.setRenderTarget(u.rt); rd.clear(); rd.render(sc, vc);
+  rd.setRenderTarget(rt0); rd.shadowMap.autoUpdate = sh0; rd.setViewport(vp);
+  this.visible = true; _mirBusy = false;
+}
+/* actius només passejant, a menys de 6 m i a la mateixa planta (cost: una passada d'escena més per mirall visible) */
+function mirrorsUpdate() {
+  if ((_mirScan -= 1) <= 0) { _mirScan = 90; mirrorsScan(); }
+  const walk = S.mode === 'walk'; const dpr = Math.min(renderer.getPixelRatio(), 1.5), sz = Math.min(1024, Math.round(Math.max(innerWidth, innerHeight) * dpr * 0.6));
+  for (const r of MIRRORS) {
+    let on = false;
+    if (walk && r.parent && r.parent.visible) { _mW.copy(r.userData.c).applyMatrix4(r.matrixWorld); const dx = _mW.x - camera.position.x, dz = _mW.z - camera.position.z, dy = _mW.y - camera.position.y; on = dx * dx + dz * dz < 36 && Math.abs(dy) < 2.2; }
+    if (on && r.userData.rt.width !== sz) r.userData.rt.setSize(sz, sz);
+    if (r.visible !== on) { r.visible = on; kick(2); }
+  }
+}
 let _rdBudget = 4, _rdIdle = 0; const _rdCam = new THREE.Matrix4(), _rdProj = new THREE.Matrix4();
 function matDiff(a, b) { let d = 0; for (let i = 0; i < 16; i++) d = Math.max(d, Math.abs(a.elements[i] - b.elements[i])); return d; }
 function kick(n = 3) { _rdBudget = Math.max(_rdBudget, n); }
@@ -5224,17 +5613,28 @@ function buildTeleports() {
   const box = $('tp'); box.innerHTML = '';
   const mk = (txt, fn) => { const b = document.createElement('button'); b.textContent = txt; b.addEventListener('click', fn); return b; };
   const addRow = (label, btns) => { const r = document.createElement('div'); r.className = 'tprow'; const s = document.createElement('span'); s.textContent = label; r.appendChild(s); const w = document.createElement('div'); btns.forEach(b => w.appendChild(b)); r.appendChild(w); box.appendChild(r); };
-  const FACE = { 'Garatge': 0, 'Rebedor': 0 };
+  /* punts de vista triats a mà: a prop de la porta, mirant cap a dins i cap a la finestra principal
+     (yaw 0 = cap al pati, π = cap al carrer, +π/2 = cap a la mitgera de y alta) */
+  const VP = {
+    '0|Garatge': [5.7, 0.6, Math.PI - 0.35], '0|Rebedor': [6.75, 3.3, -0.12], '0|Bany 1': [7.2, 1.6, -Math.PI / 2 - 0.25, -0.15], '0|Escala-moble': [8.2, 1.3, 0.3],
+    '0|Sala-cuina': [11.0, 3.45, -0.22],
+    '1|Habitació 1': [4.0, 3.2, Math.PI + 0.25], '1|Bany 2': [5.0, 0.62, -0.15, -0.18], '1|Passadís': [6.35, 3.45, Math.PI], '1|Distribuïdor i escala': [7.05, 3.55, -0.3],
+    '1|Estudi': [10.85, 3.3, -0.3], '1|Passarel·la': [15.55, 3.5, 0],
+    '2|Habitació 2': [4.1, 3.2, Math.PI + 0.25], '2|Rentador': [5.25, 3.15, -Math.PI / 2, -0.1], '2|Passadís': [12.1, 0.62, Math.PI], '2|Escala': [9.75, 0.8, Math.PI / 2 + 0.8, -0.35],
+    '2|Bany 3': [11.05, 1.6, Math.PI / 2 - 0.3], '2|Habitació 3': [13.1, 3.45, -0.35],
+  };
   const mains = ROOMS.filter(r => r.main && !r.ext);
   addRow('Exterior', [
-    mk('Carrer', () => teleport(0, -3.2, MID_Y, 0)),
-    mk('Pati', () => teleport(0, 24.7, MID_Y, Math.PI)),
-    mk('Jardí', () => teleport(0, 30.5, MID_Y, Math.PI)),
-    mk('Terrassa P2', () => teleport(2, 17.7, MID_Y, 0)),
+    mk('Carrer', () => teleport(0, -6.9, MID_Y, 0, null, 0.32)),
+    mk('Pati', () => teleport(0, 27, MID_Y, Math.PI)),
+    mk('Jardí', () => teleport(0, 32.6, MID_Y, Math.PI, null, 0.05)),
+    mk('Terrassa P2', () => teleport(2, 18.4, MID_Y - 0.3, Math.PI, null, 0.05)),
   ]);
   for (let i = 0; i < NL; i++) {
-    addRow(LEVEL_TXT[i] + ' · ' + LV[i].name, mains.filter(r => r.lv === i).map(r =>
-      mk(r.name, () => teleport(i, r.cx, r.cy, FACE[r.name] != null ? FACE[r.name] : (r.cx > 9 ? Math.PI * 0 : 0)))));
+    addRow(LEVEL_TXT[i] + ' · ' + LV[i].name, mains.filter(r => r.lv === i).map(r => {
+      const v = VP[i + '|' + r.name] || [r.cx, r.cy, 0];
+      return mk(r.name, () => teleport(i, v[0], v[1], v[2], null, v[3] || 0));
+    }));
   }
 }
 function buildCatalog() {
@@ -5248,7 +5648,9 @@ function wireUI() {
   document.querySelectorAll('#lvSeg button').forEach(b => b.addEventListener('click', () => { if (S.mode === 'walk') setMode('orbit'); setLevelMax(+b.dataset.lv); }));
   document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => { if (S.mode === 'walk') setMode('orbit'); setOrbitView(b.dataset.view); }));
   $('chkRoof').addEventListener('change', e => { S.roof = e.target.checked; applyVisibility(); });
-  $('chkLabels').addEventListener('change', e => { S.labels = e.target.checked; applyVisibility(); });
+  /* noms d'estances (etiquetes 3D i rètol inferior): desactivats per defecte, es recorda l'elecció */
+  S.labels = store.get('sh30.noms.v1') === '1'; $('chkLabels').checked = S.labels; document.body.classList.toggle('noNames', !S.labels);
+  $('chkLabels').addEventListener('change', e => { S.labels = e.target.checked; store.set('sh30.noms.v1', S.labels ? '1' : '0'); document.body.classList.toggle('noNames', !S.labels); applyVisibility(); });
   $('chkGhost').addEventListener('change', e => { S.ghost = e.target.checked; applyVisibility(); });
   $('chkCut').addEventListener('change', e => { S.cut = e.target.checked; applyVisibility(); });
   /* sol */
@@ -5300,7 +5702,16 @@ function wireUI() {
   });
   $('btnReset').addEventListener('click', () => { if (!confirm('Restablir la distribució de mobles original?')) return; selectItem(null); store.del(STORE_KEY); loadItems(defaultItems()); renderer.shadowMap.needsUpdate = true; toast('Distribució restablerta'); });
   /* ajuda i panell */
-  $('btnHelp').addEventListener('click', () => $('help').classList.toggle('show')); $('help').addEventListener('click', e => { if (e.target.id === 'help' || e.target.id === 'helpClose') $('help').classList.remove('show'); });
+  $('btnHelp').addEventListener('click', () => $('help').classList.toggle('show')); $('help').addEventListener('click', e => { if (e.target.id === 'help' || e.target.id === 'helpClose' || e.target.id === 'helpX') $('help').classList.remove('show'); });
+  /* primera visita: una targeta curta que explica com entrar a la casa */
+  if (store.get('sh30.onb.v1') !== '1') {
+    const o = $('onb'), done = () => { o.classList.remove('show'); store.set('sh30.onb.v1', '1'); };
+    setTimeout(() => { if (S.mode === 'orbit') o.classList.add('show'); }, 900);
+    $('onbOk').onclick = done; $('onbWalk').onclick = () => { done(); setMode('walk'); };
+    $('modeSeg').addEventListener('click', done);
+  }
+  if (/[?&]debug/.test(location.search)) document.body.classList.add('debug');
+  $('selBar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) selectItem(null); else $(b.dataset.b).click(); });
   $('btnPanel').addEventListener('click', () => document.body.classList.toggle('panelHidden'));
   document.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('pointerup', () => r.blur()));
   /* teclat */
@@ -5332,9 +5743,10 @@ function wireUI() {
   /* joystick tàctil */
   const joyEl = $('joy'), knob = $('joyKnob'); let jid = null;
   const jmove = e => { const r = joyEl.getBoundingClientRect(); let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } joy.x = dx; joy.y = dy; knob.style.transform = `translate(${dx * 34}px,${dy * 34}px)`; };
-  joyEl.addEventListener('pointerdown', e => { jid = e.pointerId; joyEl.setPointerCapture(jid); jmove(e); e.stopPropagation(); });
-  joyEl.addEventListener('pointermove', e => { if (e.pointerId === jid) jmove(e); });
-  const jend = e => { if (e.pointerId === jid) { jid = null; joy.x = joy.y = 0; knob.style.transform = 'translate(0,0)'; } };
+  joyEl.addEventListener('pointerdown', e => { jid = e.pointerId; joyEl.setPointerCapture(jid); jmove(e); e.stopPropagation();
+    if (!S.joyUsed) { S.joyUsed = true; document.body.classList.remove('joyNew'); showWalkHint.t = setTimeout(() => $('walkHint').classList.add('fade'), 1500); } });
+  joyEl.addEventListener('pointermove', e => { if (e.pointerId === jid) { jmove(e); e.stopPropagation(); } });
+  const jend = e => { if (e.pointerId === jid) { jid = null; joy.x = joy.y = 0; knob.style.transform = 'translate(0,0)'; e.stopPropagation(); } };
   joyEl.addEventListener('pointerup', jend); joyEl.addEventListener('pointercancel', jend);
   if (IS_TOUCH) {
     document.body.classList.add('touch');
@@ -5369,14 +5781,14 @@ function onResize() {
    Les malles estàtiques (tot el que no és un moble movible) s'identifiquen per grup/part/material/ordre;
    l'empremta (nombre de vèrtexs + suma de coordenades) evita aplicar un lightmap a una geometria que ha canviat.
    ===================================================================== */
-const LM_SKIP = new Set(['glass', 'fluted', 'lamp', 'mirror', 'chrome', 'metal', 'fanbody', 'pinkst']);
+const LM_SKIP = new Set(['glass', 'fluted', 'lamp', 'claylamp', 'mirror', 'chrome', 'metal', 'fanbody', 'pinkst']);
 function lmCollect() {
   const out = [];
   for (const g of G) {
     const cnt = {};
     g.group.traverse(o => {
       if (!o.isMesh || o.isSprite) return;
-      for (let p = o; p && p !== g.group; p = p.parent) if (p.userData.itemId || p.userData.contact || p.userData.isLabel) return;
+      for (let p = o; p && p !== g.group; p = p.parent) if (p.userData.itemId || p.userData.contact || p.userData.isLabel || p.userData.noLM) return;
       const key = o.userData.key || 'anon';
       const base = `g${g.idx}.${o.userData.mit ?? 'x'}.${key}`; const n = cnt[base] = (cnt[base] || 0) + 1;
       if (o.geometry.index) o.geometry = o.geometry.toNonIndexed();
@@ -5397,18 +5809,50 @@ const lmB64 = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (l
 const lmFetch = (n, kind) => LM_INLINE ? (LM_INLINE[n] == null ? Promise.reject(new Error('inline ' + n)) : Promise.resolve(kind === 'json' ? JSON.parse(LM_INLINE[n]) : lmB64(LM_INLINE[n])))
   : fetch(LM_BASE + n).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return kind === 'json' ? r.json() : r.arrayBuffer(); });
 const LM_LUM = new THREE.Vector3(0.2126, 0.7152, 0.0722);
-const LMU = { lmMin: { value: 1 / 1024 }, lmRange: { value: 13 }, lmERef: { value: 0.45 }, lmGamma: { value: 1 }, lmPivot: { value: 4 }, lmWB: { value: new THREE.Vector3(1, 1, 1) }, lmFill: { value: 0.045 } };
+const LMU = { lmMin: { value: 1 / 1024 }, lmRange: { value: 13 }, lmERef: { value: 0.45 }, lmGamma: { value: 1 }, lmPivot: { value: 4 }, lmWB: { value: new THREE.Vector3(1, 1, 1) }, lmFill: { value: 0.045 }, lmSat: { value: 0.55 }, lmCeil: { value: 1.85 } };
 /* compressió del rang dinàmic (vista de maqueta): els interiors foscos es veuen sense cremar l'exterior assolellat */
 function lmCompress(v) { const L = Math.max(1e-6, v.dot(LM_LUM)); return v.multiplyScalar(Math.pow(L / LMU.lmPivot.value, LMU.lmGamma.value - 1)); }
 function lmDecode(t) { return LMU.lmMin.value * Math.pow(2, t * LMU.lmRange.value); }
 /* material cuit: només la llum del lightmap (directa+indirecta de Cycles); reflexos de l'entorn atenuats segons la llum local */
-function lmBakedPatch(shader) {
-  Object.assign(shader.uniforms, LMU);
+/* capes de llum de la Nit (una per interruptor): uniforms compartits per pàgina d'atles */
+const LM_LAMPCOL = { value: new THREE.Vector3(1, 1, 1) };
+const LMLU = {};
+function lmLayerUniforms(page) {
+  if (!LMLU[page]) { const u = LMLU[page] = {}; for (let k = 0; k < 6; k++) { u['lmLT' + k] = { value: LM_BLACK }; u['lmLS' + k] = { value: new THREE.Vector3() }; } }
+  return LMLU[page];
+}
+const LM_BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LM_BLACK.needsUpdate = true;
+function lmBakedPatch(shader, page) {
+  Object.assign(shader.uniforms, LMU); shader.uniforms.lmLampCol = LM_LAMPCOL; Object.assign(shader.uniforms, lmLayerUniforms(page));
+  let lay = 'uniform vec3 lmLampCol;'; for (let k = 0; k < 6; k++) lay += ` uniform sampler2D lmLT${k}; uniform vec3 lmLS${k};`;
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float lmMin; uniform float lmRange; uniform float lmERef; uniform float lmGamma; uniform float lmPivot; uniform vec3 lmWB; uniform float lmFill;')
+    .replace('#include <common>', '#include <common>\nuniform float lmMin; uniform float lmRange; uniform float lmERef; uniform float lmGamma; uniform float lmPivot; uniform vec3 lmWB; uniform float lmFill; uniform float lmSat; uniform float lmCeil;\n#if LM_NL > 0\n' + lay + '\n#endif')
     .replace('#include <lights_fragment_end>', `
   #ifdef USE_LIGHTMAP
     irradiance = lmMin * exp2(lightMapTexel.rgb * lmRange) + lmFill * lightMapTexel.a;
+    /* rebots menys tenyits (els sostres i les parets blanques han de llegir-se blancs) i sostres una mica més clars */
+    { float li = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)); vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);
+      irradiance = mix(vec3(li), irradiance, wn.y < -0.5 ? lmSat * 0.6 : lmSat); if (wn.y < -0.5) irradiance *= lmCeil; }
+    #if LM_NL > 0
+    { float el = 0.0; vec3 q;
+      q = texture2D(lmLT0, vLightMapUv).rgb; el += dot(q * q, lmLS0);
+      #if LM_NL > 1
+      q = texture2D(lmLT1, vLightMapUv).rgb; el += dot(q * q, lmLS1);
+      #endif
+      #if LM_NL > 2
+      q = texture2D(lmLT2, vLightMapUv).rgb; el += dot(q * q, lmLS2);
+      #endif
+      #if LM_NL > 3
+      q = texture2D(lmLT3, vLightMapUv).rgb; el += dot(q * q, lmLS3);
+      #endif
+      #if LM_NL > 4
+      q = texture2D(lmLT4, vLightMapUv).rgb; el += dot(q * q, lmLS4);
+      #endif
+      #if LM_NL > 5
+      q = texture2D(lmLT5, vLightMapUv).rgb; el += dot(q * q, lmLS5);
+      #endif
+      irradiance += lmLampCol * el; }
+    #endif
     irradiance *= pow(max(dot(irradiance, vec3(0.2126, 0.7152, 0.0722)), 1e-6) / lmPivot, lmGamma - 1.0);
     iblIrradiance = vec3(0.0);
     radiance *= clamp(dot(irradiance, vec3(0.2126, 0.7152, 0.0722)) / lmERef, 0.0, 1.0) * lmWB;
@@ -5422,10 +5866,12 @@ function lmBakedMat(orig, page) {
   if (!m) {
     m = orig.clone(); m.defines = Object.assign({}, orig.defines || {}); delete m.defines.RP_CAO;
     const prev = orig.onBeforeCompile; const rp = prev === rpPatch;
-    m.onBeforeCompile = (sh, r) => { if (rp) rpPatch(sh); lmBakedPatch(sh); };
-    m.customProgramCacheKey = () => 'lmbaked' + (rp ? 'rp' : '');
+    m.onBeforeCompile = (sh, r) => { if (rp) rpPatch(sh); lmBakedPatch(sh, page); };
+    m.customProgramCacheKey = () => 'lmbaked' + (rp ? 'rp' : '') + (m.defines.LM_NL || 0);
     m.lightMapIntensity = 1; m.userData.lmPage = page; LM.mats.set(k, m);
   }
+  const lay = LM.man.presets[LM.active].layers, nl = lay && lay.pages[page] ? lay.pages[page].length : 0;
+  m.defines.LM_NL = Math.min(6, nl);
   m.lightMap = LM.tex[LM.active][page]; m.needsUpdate = true; return m;
 }
 /* materials en temps real (mobles i peces no cuites): llum ambient = sonda del lightmap; el sol i les ombres són reals */
@@ -5449,7 +5895,7 @@ function lmHookDyn(m) {
 function lmDynBeforeRender(r, s, c, g, mat) {
   if (!LM.active) return; lmCompress(LMD.lmAmb.value.copy(this.userData.lmAmb || LM.amb));
   /* vidres vistos des de dins (exposició alta): sense vel lletós de reflex ni de difús */
-  const gl = this.userData.lmGlass && S.mode === 'walk'; LMD.lmSpecMul.value = gl ? 0.1 : 1; if (gl) LMD.lmAmb.value.multiplyScalar(0.15);
+  const gl = this.userData.lmGlass && S.mode === 'walk' && LM.camIn; /* des de fora, el vidre reflecteix el cel */ LMD.lmSpecMul.value = gl ? 0.1 : 1; if (gl) LMD.lmAmb.value.multiplyScalar(0.15);
   mat.uniformsNeedUpdate = true;
 }
 const _lmRay = new THREE.Raycaster(), _lmV = new THREE.Vector3(), _lmDown = new THREE.Vector3(0, -1, 0), _lmUp = new THREE.Vector3(0, 1, 0);
@@ -5457,7 +5903,12 @@ function lmSampleHit(hit, out) {
   const e = hit && hit.object.userData.lmEntry; if (!e || !hit.uv1) return false;
   const P = LM.px[e.page]; if (!P) return false;
   const x = Math.min(P.w - 1, Math.max(0, Math.floor(hit.uv1.x * P.w))), y = Math.min(P.h - 1, Math.max(0, Math.floor((1 - hit.uv1.y) * P.h)));
-  const i = (y * P.w + x) * 4, f = LMU.lmFill.value * P.d[i + 3] / 255; out.set(lmDecode(P.d[i] / 255) + f, lmDecode(P.d[i + 1] / 255) + f, lmDecode(P.d[i + 2] / 255) + f); return true;
+  const i = (y * P.w + x) * 4, f = LMU.lmFill.value * P.d[i + 3] / 255; out.set(lmDecode(P.d[i] / 255) + f, lmDecode(P.d[i + 1] / 255) + f, lmDecode(P.d[i + 2] / 255) + f);
+  const LL = LM.layPx && LM.layPx[e.page];
+  if (LL) { let el = 0; for (let k = 0; k < LL.length; k++) { const q = LL[k]; if (!q.d) continue; const xx = Math.min(q.w - 1, Math.floor(hit.uv1.x * q.w)), yy = Math.min(q.h - 1, Math.max(0, Math.floor((1 - hit.uv1.y) * q.h))), j = (yy * q.w + xx) * 4, ls = lmLayerUniforms(e.page)['lmLS' + k].value;
+      el += ls.x * (q.d[j] / 255) ** 2 + ls.y * (q.d[j + 1] / 255) ** 2 + ls.z * (q.d[j + 2] / 255) ** 2; }
+    out.addScaledVector(LM_LAMPCOL.value, el); }
+  return true;
 }
 const _lmS = new THREE.Vector3();
 /* irradiància ambient aproximada en un punt (x, y, z de Three) */
@@ -5471,7 +5922,13 @@ function lmProbe(x, y, z, out) {
   _lmRay.set(_lmV.set(x, y, z), _lmUp); _lmRay.far = 8;
   const hc = _lmRay.intersectObjects(meshes, false)[0]; const hasC = lmSampleHit(hc, _lmS);
   const P = LM.man.presets[LM.active], sky = new THREE.Vector3(...P.skyE);
-  if (!hasC) { out.copy(sky).multiplyScalar(1.15); if (minF) out.addScaledVector(minF, 0.25); return out; }   // exterior
+  let lvP = 0; for (let i = 0; i < FZ.length; i++) if (y >= FZ[i] - 0.05) lvP = i;
+  const rP = roomAt(lvP, x, -z); LM.probeIn = !!(rP && !rP.ext);
+  if (!hasC) {
+    /* sense sostre a sobre però dins d'una estança (doble alçada, escala, xemeneia de llum): el terra mana */
+    if (LM.probeIn && nF) return out.copy(acc).multiplyScalar(1.6 / nF);
+    out.copy(sky).multiplyScalar(1.15); if (minF) out.addScaledVector(minF, 0.25); return out;   // exterior
+  }
   const ceil = _lmS.clone();
   if (!nF) return out.copy(ceil).multiplyScalar(1.3);
   /* els terres poden tenir sol directe (que als mobles ja hi posa el sol real): es limita amb el sostre */
@@ -5528,7 +5985,26 @@ async function lmLoadPreset(id) {
     const w = Math.max(64, im.width >> 1), h = Math.max(64, im.height >> 1), c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); px[page] = { w, h, d: g.getImageData(0, 0, w, h).data };
   }));
-  LM.tex[id] = out; LM.pxs = LM.pxs || {}; LM.pxs[id] = px; return out;
+  LM.tex[id] = out; LM.pxs = LM.pxs || {}; LM.pxs[id] = px;
+  if (P.layers) lmLoadLayers(id);      // capes de llum (Nit): de mica en mica, sense bloquejar
+  return out;
+}
+async function lmLoadLayers(id) {
+  const LY = LM.man.presets[id].layers; LM_LAMPCOL.value.fromArray(LY.col); LM.layPx = LM.layPx || {};
+  for (const [page, files] of Object.entries(LY.pages)) {
+    LM.layPx[page] = files.map(() => ({}));
+    files.forEach(async (f, k) => {
+      if (k >= 6) return;
+      try {
+        const im = await lmLoadImage(LM_INLINE ? 'data:image/webp;base64,' + LM_INLINE[f.file] : LM_BASE + f.file);
+        const t = new THREE.Texture(im); t.colorSpace = THREE.NoColorSpace; t.flipY = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
+        lmLayerUniforms(page)['lmLT' + k].value = t;
+        const w = Math.max(32, im.width >> 1), h = Math.max(32, im.height >> 1), c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); Object.assign(LM.layPx[page][k], { w, h, d: g.getImageData(0, 0, w, h).data });
+        lightsApply(true);
+      } catch (e) { console.warn('Capa de llum no carregada', f.file, e); }
+    });
+  }
 }
 /* ---------- moments del dia (3 presets fixos, 15 d'abril) ----------
    Passejar: llum cuita (Cycles) del preset. Maqueta: llum en temps real amb el sol del mateix preset (més llegible en secció). */
@@ -5550,14 +6026,23 @@ function setPreset(id) {
   const P = presetById(id); if (!P) return Promise.resolve(false);
   S.preset = id; store.set(PRESET_KEY, id);
   S.date = PRESET_DATE.slice(); S.minutes = P.minutes; S.azimuth = DEFAULT_AZ; S.yRight = true;
-  S.lamps = !!P.lamps; getMat('lamp').emissiveIntensity = S.lamps ? 1.6 : 0;
+  S.lamps = false; lightsApply(true);
   if (LM.active && LM.active !== id) lmBakeOff(true);
   updateSun(); applyVisibility(); presetUI();
-  return lmEnsure(id).then(ok => { if (S.preset === id) lmApplyMode(); window.dispatchEvent(new CustomEvent('sh:lightpreset', { detail: { id, baked: !!LM.active } })); return ok; });
+  /* a la maqueta de dia no cal la llum cuita: no es descarrega fins que es passeja (o es tria Nit) */
+  if (!lmNeeded(id)) { window.dispatchEvent(new CustomEvent('sh:lightpreset', { detail: { id, baked: false, lazy: true } })); return Promise.resolve('lazy'); }
+  return lmEnsure(id).then(ok => { if (S.preset === id) { lmApplyMode(); lightsApply(true); } window.dispatchEvent(new CustomEvent('sh:lightpreset', { detail: { id, baked: !!LM.active } })); if (ok && S.mode === 'walk') lmPrefetchLater(); return ok; });
 }
+function lmNeeded(id) { return !LM.off && (!LM.man || !!LM.man.presets[id]) && (S.mode === 'walk' || id === 'nit'); }
+/* en entrar a passejar: carrega (si cal) la llum del moment triat i, després, la dels altres moments */
+function lmOnWalk() {
+  if (!lmNeeded(S.preset) || LM.tex[S.preset]) { lmPrefetchLater(); return; }
+  const id = S.preset; lmEnsure(id).then(ok => { if (S.preset === id) { lmApplyMode(); lightsApply(true); } if (ok) lmPrefetchLater(); });
+}
+function lmPrefetchLater() { if (LM.prefetched) return; LM.prefetched = true; setTimeout(lmPrefetch, 2500); }
 /* aplica o treu la llum cuita segons el mode (es crida en canviar de mode i en acabar de carregar) */
 function lmApplyMode() {
-  const want = !LM.off && S.mode === 'walk' && S.preset && LM.tex[S.preset];
+  const want = !LM.off && (S.mode === 'walk' || S.preset === 'nit') && S.preset && LM.tex[S.preset];
   if (want && LM.active !== S.preset) { if (LM.active) lmBakeOff(true); lmBakeOn(S.preset); lmFade(); }
   else if (!want && LM.active) { lmBakeOff(); lmFade(); }
 }
@@ -5593,7 +6078,8 @@ function lmBakeOff(quiet) {
 function lmOff() { LM.off = true; lmBakeOff(); }
 /* precàrrega dels altres dos moments quan l'escena està quieta (no amb estalvi de dades ni xarxa lenta) */
 function lmPrefetch() {
-  const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return;
+  /* només amb wifi o 4G i sense estalvi de dades */
+  const c = navigator.connection; if (c && (c.saveData || (c.type && c.type !== 'wifi' && c.type !== 'ethernet' && c.effectiveType !== '4g') || /2g|3g/.test(c.effectiveType || ''))) return;
   const next = PRESETS.map(p => p.id).filter(id => id !== S.preset && !LM.tex[id]);
   const go = () => { const id = next.shift(); if (id) lmEnsure(id).then(() => setTimeout(go, 400)); };
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout: 6000 });
@@ -5604,29 +6090,103 @@ function presetUI() {
     b.classList.toggle('on', b.dataset.p === S.preset); b.classList.toggle('loading', LM.loading.has(b.dataset.p));
     b.setAttribute('aria-pressed', b.dataset.p === S.preset ? 'true' : 'false');
   });
+  { const pl = $('lmPill'); if (pl) pl.classList.toggle('show', LM.loading.has(S.preset) && (S.mode === 'walk' || S.preset === 'nit')); }
 }
+
+/* ---------- llums de la Nit: encendre/apagar per interruptor ---------- */
+function lightsApply(quiet) {
+  const nit = S.preset === 'nit';
+  for (const sw of LIGHT_SW) {
+    const on = nit && LIGHT_ON[sw.id], e = LIGHT_EMIS.get(sw.id); if (!e) continue;
+    for (const m of e.meshes) m.material.emissiveIntensity = on ? (m.userData.key === 'claylamp' ? 0.55 : 1.6) : 0;
+  }
+  for (const h of HALOS) h.visible = nit && !!LIGHT_ON[h.userData.sw];
+  /* capes cuites: escala × encès per canal */
+  const P = LM.man && LM.man.presets.nit, LY = P && P.layers;
+  if (LY) for (const [page, files] of Object.entries(LY.pages)) files.forEach((f, k) => {
+    if (k >= 6) return; const v = lmLayerUniforms(page)['lmLS' + k].value, a = f.sw.map((id, c) => (nit && LIGHT_ON[id] ? f.scale[c] : 0));
+    v.set(a[0] || 0, a[1] || 0, a[2] || 0);
+  });
+  /* llum de peu (moble movible): llum real càlida al costat de la pantalla */
+  for (const it of ITEMS.values()) if (it.d.type === 'floor_lamp') {
+    let pl = it.group.userData.peu;
+    if (!pl) { pl = new THREE.PointLight(0xffb978, 0, 5, 1.6); pl.position.set(0, 1.45, 0); it.group.add(pl); it.group.userData.peu = pl; }
+    const on = nit && LIGHT_ON.llum_peu; pl.visible = on; pl.intensity = on ? 3.5 : 0;
+    for (const m of it.group.userData.meshes || []) if (m.userData.key === 'lamp') m.material.emissiveIntensity = on ? 1.6 : 0;
+  }
+  if (LM.active) lmProbeAll();
+  if (!quiet) store.set(LIGHTS_KEY, JSON.stringify(LIGHT_ON));
+  lightsUI(); kick(4);
+}
+function lightsUI() {
+  const box = $('lightsList'); if (!box) return;
+  document.body.classList.toggle('nit', S.preset === 'nit');
+  box.querySelectorAll('input[data-sw]').forEach(c => { c.checked = !!LIGHT_ON[c.dataset.sw]; });
+}
+function lightsBuildUI() {
+  const box = $('lightsList'); if (!box) return; box.innerHTML = '';
+  const rooms = []; const all = [...LIGHT_SW, { id: 'llum_peu', lv: 0, room: 'Sala-cuina', name: 'Llum de peu (moble)' }];
+  for (const sw of all) { let r = rooms.find(q => q.room === sw.room && q.lv === sw.lv); if (!r) rooms.push(r = { room: sw.room, lv: sw.lv, items: [] }); r.items.push(sw); }
+  rooms.sort((a, b) => a.lv - b.lv);
+  for (const r of rooms) {
+    const sec = document.createElement('div'); sec.className = 'lroom';
+    const h = document.createElement('div'); h.className = 'lhead'; h.innerHTML = `<span>${r.room} <small>${LEVEL_TXT[r.lv]}</small></span>`;
+    const bAll = document.createElement('button'); bAll.textContent = 'Tots'; const bNone = document.createElement('button'); bNone.textContent = 'Cap';
+    bAll.onclick = () => { r.items.forEach(sw => { LIGHT_ON[sw.id] = true; }); lightsApply(); };
+    bNone.onclick = () => { r.items.forEach(sw => { LIGHT_ON[sw.id] = false; }); lightsApply(); };
+    const bb = document.createElement('span'); bb.className = 'lbtns'; bb.append(bAll, bNone); h.append(bb); sec.append(h);
+    for (const sw of r.items) {
+      const l = document.createElement('label'); l.className = 'ltog';
+      l.innerHTML = `<input type="checkbox" data-sw="${sw.id}"><span>${sw.name}</span>`;
+      l.querySelector('input').addEventListener('change', e => { LIGHT_ON[sw.id] = e.target.checked; lightsApply(); });
+      sec.append(l);
+    }
+    box.append(sec);
+  }
+  $('lightsAll').onclick = () => { for (const k of Object.keys(LIGHT_ON)) LIGHT_ON[k] = true; LIGHT_ON.llum_peu = true; lightsApply(); };
+  $('lightsNone').onclick = () => { for (const k of Object.keys(LIGHT_ON)) LIGHT_ON[k] = false; LIGHT_ON.llum_peu = false; lightsApply(); };
+  $('btnLlums').onclick = () => $('lightsSheet').classList.toggle('show');
+  $('lightsClose').onclick = () => $('lightsSheet').classList.remove('show');
+  lightsUI();
+}
+/* tocar un llum a l'escena l'encén o l'apaga (Nit) */
+function lightsPick(cx, cy) {
+  if (S.preset !== 'nit') return false;
+  setRay(cx, cy); const ms = []; for (const e of LIGHT_EMIS.values()) ms.push(...e.meshes.filter(m => m.visible));
+  const h = ray.intersectObjects(ms, false)[0]; if (!h) return false;
+  const id = h.object.userData.sw; LIGHT_ON[id] = !LIGHT_ON[id]; lightsApply();
+  const sw = LIGHT_SW.find(q => q.id === id); toast((sw ? sw.name : id) + (LIGHT_ON[id] ? ': encès' : ': apagat'), 1400); return true;
+}
+
 /* exposició automàtica al mode passejar: segons la llum cuita al voltant de la càmera */
 const _lmV2 = new THREE.Vector3();
 function lmUpdateExposure(dt) {
   if (!LM.active) return false;
   LMU.lmGamma.value = LMX.walkGamma;
+  if (S.mode !== 'walk') { LMU.lmGamma.value = LMX.nitOrbitGamma; LM.expoT = LMX.nitOrbit; LM.wbT = null; }   // maqueta de nit (llum cuita)
   LM.probeAcc += dt;
   if (S.mode === 'walk' && LM.probeAcc > 0.35) {
     LM.probeAcc = 0; const v = lmProbe(camera.position.x, camera.position.y - 0.4, camera.position.z, new THREE.Vector3());
     const Er = Math.max(0.004, v.dot(LM_LUM)), E = Math.max(0.004, lmCompress(_lmV2.copy(v)).dot(LM_LUM));
-    LM.expoT = THREE.MathUtils.clamp(LMX.walkK * (LMX.presetK[LM.active] || 1) / Math.pow(E, LMX.walkP), LMX.walkMin, LMX.walkMax);
+    /* de nit, l'exposició té sostre: a fora 1.6 i a dins 2.2 (si no, l'interior il·luminat vist des del pati es crema) */
+    LM.camIn = LM.probeIn;
+    const mx = LM.active === 'nit' ? (LM.camIn ? LMX.nitIn : LMX.nitOut) : (LMX.walkMaxP[LM.active] || LMX.walkMax);
+    LM.expoT = THREE.MathUtils.clamp(LMX.walkK * (LMX.presetK[LM.active] || 1) / Math.pow(E, LMX.walkP), Math.min(LMX.walkMin, mx), mx);
+    if (LM.snap) { LM.snap = false; LM.expo = LM.expoT; }
     /* balanç de blancs segons el color de la llum ambient (rebots del paviment i del maó, cel blau): blanc càlid */
     LM.wbT = LM.wbT || new THREE.Vector3(); const W0 = LMX.white, wbk = LMX.wbP[LM.active] ?? LMX.wb;
     LM.wbT.set(Math.pow(W0[0] * Er / Math.max(1e-5, v.x), wbk), Math.pow(W0[1] * Er / Math.max(1e-5, v.y), wbk), Math.pow(W0[2] * Er / Math.max(1e-5, v.z), wbk));
-    LM.wbT.divideScalar(LM.wbT.dot(LM_LUM)); LM.wbT.clampScalar(0.55, 1.8);
+    LM.wbT.divideScalar(LM.wbT.dot(LM_LUM)); LM.wbT.clampScalar(0.55, 1.8); LM.wbT.x = Math.min(LM.wbT.x, 1.25); LM.wbT.z = Math.min(LM.wbT.z, 1.25);
   }
   { const wt = LM.wbT || _lmOne, wb = LMU.lmWB.value; const k = Math.min(1, dt * 2.5);
     if (wb.distanceTo(wt) > 1e-3) { wb.lerp(wt, k); const c = LM.man.presets[LM.active].sun.color, mx = Math.max(...c); sunLight.color.setRGB(c[0] / mx * wb.x, c[1] / mx * wb.y, c[2] / mx * wb.z); kick(1); } }
-  LM.expo += (LM.expoT - LM.expo) * Math.min(1, dt * 2.5);
+  { /* canvis suaus: com a molt ±35 % per segon (sense bombeig en escales i dobles alçades) */
+    const nx = LM.expo + (LM.expoT - LM.expo) * Math.min(1, dt * 2.5), r = Math.pow(1.35, Math.min(dt, 0.1));
+    LM.expo = S.mode === 'walk' ? THREE.MathUtils.clamp(nx, LM.expo / r, LM.expo * r) : nx; }
   if (Math.abs(renderer.toneMappingExposure - LM.expo) > 1e-3) { renderer.toneMappingExposure = LM.expo; kick(1); }
   return true;
 }
-const LMX = { walkGamma: 0.7, walkK: 0.62, walkP: 0.85, walkMin: 0.84, walkMax: 24, wb: 1.0, white: [1.06, 1.0, 0.9], presetK: { mati: 0.8, migdia: 1, tarda: 1, nit: 1 }, wbP: { nit: 0.55 }, fill: { nit: 0.006 } };
+const LMX = { walkGamma: 0.7, walkK: 0.62, walkP: 0.85, walkMin: 0.84, walkMax: 24, wb: 1.0, white: [1.0, 1.0, 0.98], presetK: { mati: 0.8, migdia: 1, tarda: 1, nit: 1 }, nitOrbit: 2.2, nitOrbitGamma: 0.7, walkMaxP: { nit: 2.2 }, nitIn: 2.2, nitOut: 1.6, wbP: { nit: 0.8 }, fill: { nit: 0.006 } };
 const _lmOne = new THREE.Vector3(1, 1, 1);
 
 function boot() {
@@ -5639,7 +6199,7 @@ function boot() {
   canvas = renderer.domElement; cont.appendChild(canvas);
   scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(HAZE_DAY.clone(), 0.0045);   // calitja lleu: dona profunditat a l'exterior, imperceptible a l'interior
-  camera = new THREE.PerspectiveCamera(55, 1, 0.2, 6000);
+  camera = new THREE.PerspectiveCamera(WALK_FOV, 1, 0.2, 6000);
   sky = new Sky(); sky.scale.setScalar(3000);
   { const sm = sky.material; sm.uniforms.haze = { value: new THREE.Color() }; sm.uniforms.hazeAmt = { value: 0 };
     /* l'horitzó del cel es fon amb el color de la boira, igual que el terreny */
@@ -5651,21 +6211,21 @@ function boot() {
   S.shadowSize = touch ? 2048 : 4096; sunLight.shadow.mapSize.set(S.shadowSize, S.shadowSize);
   sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.03; sunLight.shadow.radius = 3;
   scene.add(sunLight, sunLight.target);
-  rpInitUniforms(); buildWorld(); initItems(); buildSpill();
+  rpInitUniforms(); lightsInit(); buildWorld(); initItems(); buildSpill();
   for (const g of G) scene.add(g.group);
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.09; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 2; controls.maxDistance = 95;
   controls.screenSpacePanning = true;
   $('selShadow').value = String(S.shadowSize);
-  buildTeleports(); buildCatalog(); wireUI();
-  if (COARSE || innerWidth < 700) document.body.classList.add('panelHidden');   // al mòbil el panell comença tancat
+  buildTeleports(); buildCatalog(); wireUI(); lightsBuildUI();
+  document.body.classList.add('panelHidden');   // el panell comença tancat (el botó «Panell» l'obre)
   setOrbitView('general'); onResize(); updateSun(); buildEnv(); applyQuality(); applyVisibility(); setEdit(false); selectItem(null);
   document.body.dataset.mode = 'orbit';
-  window.__sh = { S, W, G, SOL, ITEMS, ROOMS, setMode, teleport, setLevelMax, setOrbitView, updateSun, applyVisibility, floorHeight, blocked, renderer, scene, camera, controls, setEdit, addFromCatalog, selectItem, solarPos, setQuality, getPost: () => post, lmCollect, LM, LAMPS, CZ, FZ, setPreset, lmOff, presets: PRESETS, get preset() { return S.preset; } };
+  window.__sh = { S, W, G, SOL, ITEMS, ROOMS, setMode, teleport, setLevelMax, setOrbitView, updateSun, applyVisibility, floorHeight, blocked, renderer, scene, camera, controls, setEdit, addFromCatalog, selectItem, solarPos, setQuality, getPost: () => post, lmCollect, LM, LAMPS, CZ, FZ, LIGHT_SW, LIGHT_BAKE, LIGHT_EMIS, LIGHT_ON, lightsApply, pick: (x, y) => { setRay(x, y); return ray.intersectObjects(scene.children, true).filter(h => h.object.visible).slice(0, 3).map(h => [h.object.userData.key, h.object.material && h.object.material.type, h.object.material && h.object.material.color && h.object.material.color.getHexString(), h.point.toArray().map(v => +v.toFixed(2))]); }, setPreset, lmOff, lmWait: () => (lmNeeded(S.preset) ? lmEnsure(S.preset) : Promise.resolve(false)).then(ok => { lmApplyMode(); lightsApply(true); return ok; }), presets: PRESETS, get preset() { return S.preset; } };
   window.__SH_READY = true;
   loop();
   if (/[?&]lmoff/.test(location.search)) LM.off = true;
-  setPreset(S.preset).then(ok => { window.__SH_LM = ok ? 'on' : 'off'; if (ok) setTimeout(lmPrefetch, 2500); });
+  setPreset(S.preset).then(ok => { window.__SH_LM = ok === 'lazy' ? 'lazy' : ok ? 'on' : 'off'; });
 }
 if (!TEST) {
   try { boot(); } catch (e) {
